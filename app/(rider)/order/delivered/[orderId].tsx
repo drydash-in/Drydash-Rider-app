@@ -556,7 +556,7 @@ export default function DeliveredOrderDetails() {
 
       await updateStatusTo(orderId, "delivered");
 
-      if(platformCheck === "app"){
+      if(platformCheck !== "app"){
         console.log("i am caledddd")
         await sendWhatsAppTemplateDelivered();
       }
