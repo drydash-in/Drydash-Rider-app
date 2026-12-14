@@ -6,8 +6,10 @@ import { Stack } from "expo-router";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider } from "../context/ThemeContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function RootLayout() {
+
   useEffect(() => {
     setupNotificationChannel();
   }, []);

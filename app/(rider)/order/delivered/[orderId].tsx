@@ -115,12 +115,16 @@ type DeliveryActionMode = "deliver" | "cash" | null;
 /* ===================== COMPONENT ===================== */
 
 import { useRiderData } from "@/context/RiderDataContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function DeliveredOrderDetails() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { activeTrip, checkIsTripStartedToday } = useRiderData();
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<OrderDetails | null>(null);
+
+   // Custom Alert
+   const { showAlert, AlertComponent } = useInAppAlert();
 
   const platformCheck = order?.platform_type
 
@@ -480,7 +484,12 @@ export default function DeliveredOrderDetails() {
 
   const handleCreateFollowupPickup = async () => {
     if (!user?._id || !user?.name || !orderId) {
-      Alert.alert("Unable to create pickup", "Rider details are missing.");
+      showAlert({
+        title: "Unable to create pickup",
+        message: "Rider details are missing.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
       return;
     }
 
@@ -501,12 +510,15 @@ export default function DeliveredOrderDetails() {
       });
     } catch (error) {
       console.error("Follow-up pickup creation error:", error);
-      Alert.alert(
-        "Unable to create pickup",
-        error instanceof Error
-          ? error.message
-          : "Please try again in a moment.",
-      );
+      showAlert({
+        title: "Unable to create pickup",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Please try again in a moment.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
     } finally {
       setCreatingFollowupPickup(false);
     }
@@ -525,17 +537,23 @@ export default function DeliveredOrderDetails() {
         setShowConfirm(false);
         setPaymentOptionVisible(false);
         setQrVisible(false);
-        Alert.alert(
-          "Trip / Shift Not Started 🛑",
-          "You cannot complete a delivery until you start your trip for today. Please go to the Dashboard to enter your starting Odometer reading.",
-          [
-            { text: "Cancel", style: "cancel" },
+        showAlert({
+          title: "Trip / Shift Not Started 🛑",
+          message:
+            "You cannot complete a delivery until you start your trip for today. Please go to the Dashboard to enter your starting Odometer reading.",
+          variant: "warning",
+          buttons: [
+            {
+              text: "Cancel",
+              style: "secondary",
+            },
             {
               text: "Start Trip Now",
+              style: "primary",
               onPress: () => router.push("/(rider)/(tabs)/dashboard"),
             },
-          ]
-        );
+          ],
+        });
         return;
       }
     }
@@ -635,7 +653,12 @@ export default function DeliveredOrderDetails() {
       setQrRemainingSeconds(0);
     } catch (error) {
       console.error("QR cancel error:", error);
-      Alert.alert("Unable to close QR", "Please try again in a moment.");
+      showAlert({
+        title: "Unable to close QR",
+        message: "Please try again in a moment.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
     } finally {
       setQrCancelling(false);
     }
@@ -950,6 +973,7 @@ export default function DeliveredOrderDetails() {
         style={{ flex: 1, backgroundColor: theme.background }}
         contentContainerStyle={{ padding: 16 }}
       >
+       <AlertComponent/> 
         <SkeletonHeader />
         <SkeletonCard />
         <SkeletonCard />

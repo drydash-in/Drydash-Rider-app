@@ -20,6 +20,7 @@ import moment from "moment";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/useAuth";
@@ -33,6 +34,7 @@ import {
   getPickupSlotAndDelayInfo,
   getDeliverySlotAndDelayInfo,
 } from "@/utils/slotDelayHelper";
+import Pickup from "../pickup";
 
 const { height } = Dimensions.get("window");
 
@@ -40,7 +42,7 @@ export default function Dashboard() {
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
   const { activeTrip, refreshActiveTrip } = useRiderData();
-
+  
   // Location context tracking state
   const {
     isTracking,
@@ -52,6 +54,9 @@ export default function Dashboard() {
   // Dashboard UI states
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
+
+  // Alert ui notification
+  const { showAlert, AlertComponent } = useInAppAlert(); 
 
   // Tracking Setup Guide Modal state
   const [showTrackingGuide, setShowTrackingGuide] = useState<boolean>(false);
@@ -212,10 +217,12 @@ export default function Dashboard() {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
 
       if (status !== "granted") {
-        Alert.alert(
-          "Permission Required",
-          "Camera access is required to capture odometer photos"
-        );
+        showAlert({
+          title: "Permission Required",
+          message: "Camera access is required to capture odometer photos.",
+          variant: "warning",
+          buttons: [{ text: "OK", style: "primary" }],
+        });
         return;
       }
 
@@ -245,13 +252,14 @@ export default function Dashboard() {
   // Odometer Start/End Handlers (automatically triggers Location Tracking)
   const handleStartTrip = async () => {
     if (!startKm || !startImage || !user?._id) {
-      Alert.alert(
-        "Missing Information",
-        "Please enter start KM and capture odometer photo"
-      );
+      showAlert({
+        title: "Missing Information",
+        message: "Please enter start KM and capture odometer photo",
+        variant: "warning",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
       return;
     }
-
     setIsStartingTrip(true);
     const form = new FormData();
     form.append("riderId", user._id);
@@ -267,26 +275,39 @@ export default function Dashboard() {
         method: "POST",
         body: form,
       });
-
+    
       const json = await res.json();
+    
       if (res.ok) {
         setTripId(json.trip?._id || json._id);
         setShowTripModal(false);
-
+    
         // Automatically start live location tracking when odometer trip is started
         if (!isTracking) {
           await toggleTracking();
         }
-
-        Alert.alert(
-          "Trip Started",
-          "Odometer trip started & live location tracking activated!"
-        );
+    
+        showAlert({
+          title: "Trip Started",
+          message: "Odometer trip started & live location tracking activated!",
+          variant: "success",
+          buttons: [{ text: "OK", style: "primary" }],
+        });
       } else {
-        Alert.alert("Error", json.message || "Failed to start trip");
+        showAlert({
+          title: "Error",
+          message: json.message || "Failed to start trip",
+          variant: "error",
+          buttons: [{ text: "OK", style: "primary" }],
+        });
       }
     } catch (error) {
-      Alert.alert("Error", "Network error. Please try again.");
+      showAlert({
+        title: "Error",
+        message: "Network error. Please try again.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
     } finally {
       setIsStartingTrip(false);
     }
@@ -294,13 +315,15 @@ export default function Dashboard() {
 
   const handleEndTrip = async () => {
     if (!endKm || !endImage || !tripId) {
-      Alert.alert(
-        "Missing Information",
-        "Please enter end KM and capture odometer photo"
-      );
+      showAlert({
+        title: "Missing Information",
+        message: "Please enter end KM and capture odometer photo",
+        variant: "warning",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
       return;
     }
-
+  
     setIsEndingTrip(true);
     const form = new FormData();
     form.append("endKm", endKm);
@@ -309,24 +332,28 @@ export default function Dashboard() {
       name: "end.jpg",
       type: "image/jpeg",
     } as any);
-
+  
     try {
       const res = await fetch(`${API_V1_BASE_URL}/shifts/${tripId}/end`, {
         method: "PUT",
         body: form,
       });
-
+  
       const json = await res.json();
+  
       if (res.ok) {
         // Automatically stop live location tracking when odometer trip is ended
         if (isTracking) {
           await toggleTracking();
         }
-
-        Alert.alert(
-          "Trip Completed",
-          `Distance covered: ${json.trip?.distance || 0} km\n\nLive location tracking stopped. Great work!`
-        );
+  
+        showAlert({
+          title: "Trip Completed",
+          message: `Distance covered: ${json.trip?.distance || 0} km\n\nLive location tracking stopped. Great work!`,
+          variant: "success",
+          buttons: [{ text: "OK", style: "primary" }],
+        });
+  
         setTripId(null);
         setStartKm("");
         setEndKm("");
@@ -334,10 +361,20 @@ export default function Dashboard() {
         setEndImage(null);
         setShowTripModal(false);
       } else {
-        Alert.alert("Error", json.message || "Failed to end trip");
+        showAlert({
+          title: "Error",
+          message: json.message || "Failed to end trip",
+          variant: "error",
+          buttons: [{ text: "OK", style: "primary" }],
+        });
       }
     } catch (error) {
-      Alert.alert("Error", "Network error. Please try again.");
+      showAlert({
+        title: "Error",
+        message: "Network error. Please try again.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
     } finally {
       setIsEndingTrip(false);
     }
@@ -393,6 +430,7 @@ export default function Dashboard() {
       st === "done"
     );
   };
+
   const nonDepotStops =
     activeTrip?.stops?.filter((s) => s.type !== "depot") || [];
   const currentTask =
@@ -407,6 +445,8 @@ export default function Dashboard() {
         { backgroundColor: theme.card, borderColor: theme.border },
       ]}
     >
+      {/*Alert model  */}
+      <AlertComponent/>
       {/* Header Row: Title & Small Status Badge */}
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleRow}>
@@ -484,7 +524,20 @@ export default function Dashboard() {
             styles.tripActionButton,
             { backgroundColor: tripId ? "#EF4444" : "#10B981" },
           ]}
-          onPress={() => setShowTripModal(true)}
+          onPress={() =>
+            activeTrip || tripId ?setShowTripModal(true)
+              :showAlert({
+                title: "No Task Assigned",
+                message: "Your task has not been assigned yet. Please wait until a task is assigned to you.",
+                variant: "info",
+                buttons: [
+                  {
+                    text: "Okay",
+                    style: "primary",
+                  },
+                ],
+              })
+            }
           activeOpacity={0.85}
         >
           <Ionicons
@@ -633,6 +686,7 @@ export default function Dashboard() {
   // );
 
   // Odometer Start/End Trip Modal
+  
   const renderTripModal = () => (
     <Modal
       visible={showTripModal}

@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +14,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import * as Haptics from "expo-haptics";
+
 import { useTheme } from "../../context/ThemeContext";
 import { API_AUTH_URL } from "@/constants/apiConfig";
 
@@ -22,14 +23,20 @@ const API_URL = API_AUTH_URL;
 
 export default function RiderLogin() {
   const { theme } = useTheme();
+
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const [error, setError] = useState("");
 
-  // Smooth Entry Animations
+  // Entry animations
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
 
+  // Shake animation
+  const shakeAnim = useRef(new Animated.Value(0)).current;
+
+  // Initial animation
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -46,16 +53,75 @@ export default function RiderLogin() {
     ]).start();
   }, []);
 
+  // Trigger error vibration and shake
+  const triggerErrorEffect = () => {
+    // Short vibration
+    Haptics.notificationAsync(
+      Haptics.NotificationFeedbackType.Error
+    ).catch(() => {});
+
+    // Reset previous animation
+    shakeAnim.setValue(0);
+
+    // Shake horizontally
+    Animated.sequence([
+      Animated.timing(shakeAnim, {
+        toValue: -8,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 8,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: -6,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 6,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  // Handle phone input
+  const handlePhoneChange = (value: string) => {
+    setPhone(value);
+
+    // Remove error as soon as user starts correcting
+    if (error) {
+      setError("");
+    }
+  };
+
+  // Show inline error
+  const showInlineError = (message: string) => {
+    setError(message);
+    triggerErrorEffect();
+  };
+
   const handleGetOtp = async () => {
-    if (phone.length !== 10) {
-      Alert.alert(
-        "Invalid Mobile Number",
-        "Please enter a valid 10-digit mobile number."
-      );
+    const mobileNumber = phone.trim();
+
+    // Validate phone number
+    if (!/^[0-9]{10}$/.test(mobileNumber)) {
+      showInlineError("Please enter a valid 10-digit mobile number.");
       return;
     }
+
     try {
       setLoading(true);
+      setError("");
+
       const res = await fetch(`${API_URL}/loginthroughotp`, {
         method: "POST",
         headers: {
@@ -63,22 +129,24 @@ export default function RiderLogin() {
           "x-client-type": "mobile",
         },
         body: JSON.stringify({
-          phone: phone.trim(),
-          phoneNumber: phone.trim(),
+          phone: mobileNumber,
+          phoneNumber: mobileNumber,
         }),
       });
+
       const data = await res.json();
+
       if (!res.ok) {
         throw new Error(data.message || "Failed to send OTP");
       }
+
       router.push({
         pathname: "/(auth)/rider-otp",
-        params: { phone },
+        params: { phone: mobileNumber },
       });
     } catch (error: any) {
-      Alert.alert(
-        "Unable to Send OTP",
-        error.message || "Please try again after some time."
+      showInlineError(
+        error.message || "Unable to send OTP. Please try again."
       );
     } finally {
       setLoading(false);
@@ -87,7 +155,10 @@ export default function RiderLogin() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.background} />
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={theme.background}
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -105,35 +176,65 @@ export default function RiderLogin() {
                 backgroundColor: theme.card,
                 borderColor: theme.border,
                 opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
+                transform: [
+                  { translateY: slideAnim },
+                  { translateX: shakeAnim },
+                ],
               },
             ]}
           >
-            {/* BRAND LOGO BADGE */}
-            <View style={[styles.logoBadge, { backgroundColor: theme.primarySoft }]}>
+            {/* BRAND LOGO */}
+            <View
+              style={[
+                styles.logoBadge,
+                { backgroundColor: theme.primarySoft },
+              ]}
+            >
               <Ionicons name="bicycle" size={32} color={theme.primary} />
             </View>
 
-            <Text style={[styles.title, { color: theme.text }]}>Welcome to Shiptos</Text>
+            <Text style={[styles.title, { color: theme.text }]}>
+              Welcome to Shiptos
+            </Text>
+
             <Text style={[styles.subtitle, { color: theme.subText }]}>
               Enter your registered phone number to log in as a Rider
             </Text>
 
-            {/* INPUT BOX WITH FLAG BADGE */}
+            {/* PHONE INPUT */}
             <View
               style={[
                 styles.inputWrapper,
                 {
                   backgroundColor: theme.background,
-                  borderColor: isFocused ? theme.primary : theme.border,
+                  borderColor: error
+                    ? "#EF4444"
+                    : isFocused
+                    ? theme.primary
+                    : theme.border,
                 },
               ]}
             >
               <View style={styles.countryCode}>
                 <Text style={styles.flagIcon}>🇮🇳</Text>
-                <Text style={[styles.countryCodeText, { color: theme.text }]}>+91</Text>
+
+                <Text
+                  style={[
+                    styles.countryCodeText,
+                    { color: theme.text },
+                  ]}
+                >
+                  +91
+                </Text>
               </View>
-              <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: theme.border },
+                ]}
+              />
+
               <TextInput
                 style={[styles.input, { color: theme.text }]}
                 placeholder="10-digit Mobile Number"
@@ -141,13 +242,47 @@ export default function RiderLogin() {
                 keyboardType="number-pad"
                 maxLength={10}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={handlePhoneChange}
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}
               />
+
+              {/* ERROR ICON */}
+              {error !== "" && (
+                <Ionicons
+                  name="alert-circle"
+                  size={20}
+                  color="#EF4444"
+                  style={styles.errorIcon}
+                />
+              )}
             </View>
 
-            {/* CTA BUTTON */}
+            {/* INLINE ERROR MESSAGE */}
+            <View style={styles.errorContainer}>
+              {error !== "" && (
+                <Animated.View
+                  style={[
+                    styles.errorMessageWrapper,
+                    {
+                      opacity: fadeAnim,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="alert-circle-outline"
+                    size={15}
+                    color="#EF4444"
+                  />
+
+                  <Text style={styles.errorText}>
+                    {error}
+                  </Text>
+                </Animated.View>
+              )}
+            </View>
+
+            {/* GET OTP BUTTON */}
             <TouchableOpacity
               style={[
                 styles.btn,
@@ -163,7 +298,12 @@ export default function RiderLogin() {
               ) : (
                 <>
                   <Text style={styles.btnText}>Get OTP</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+
+                  <Ionicons
+                    name="arrow-forward"
+                    size={18}
+                    color="#FFFFFF"
+                  />
                 </>
               )}
             </TouchableOpacity>
@@ -231,7 +371,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     height: 56,
     width: "100%",
-    marginBottom: 20,
   },
 
   countryCode: {
@@ -261,6 +400,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 16,
     fontWeight: "700",
+  },
+
+  errorIcon: {
+    marginRight: 12,
+  },
+
+  errorContainer: {
+    width: "100%",
+    minHeight: 34,
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+
+  errorMessageWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+
+  errorText: {
+    color: "#EF4444",
+    fontSize: 12,
+    fontWeight: "600",
+    flexShrink: 1,
   },
 
   btn: {

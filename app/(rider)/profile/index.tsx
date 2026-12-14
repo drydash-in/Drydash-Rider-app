@@ -11,12 +11,16 @@ import {
   View,
 } from "react-native";
 import { useTheme } from "../../../context/ThemeContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function RiderProfile() {
   const { theme, isDark } = useTheme();
   const { user, logout } = useAuth();
 
   const handleLogout = async () => {
+    // showAlert({
+     
+    // })
     Alert.alert("Logout", "Are you sure you want to log out?", [
       { text: "Cancel", style: "cancel" },
       {
