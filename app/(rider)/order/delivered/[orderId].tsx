@@ -130,7 +130,6 @@ export default function DeliveredOrderDetails() {
 
   console.log('this is the platformCheck----->>>',platformCheck)
 
-
   console.log("this is the orderss-->>",order)
 
   const matchedStop = activeTrip?.stops?.find(
@@ -150,8 +149,7 @@ export default function DeliveredOrderDetails() {
   const [showCamera, setShowCamera] = useState(false);
   const [deliveryImage, setDeliveryImage] = useState<string | null>(null);
   const [showPaymentSuccessMedia, setShowPaymentSuccessMedia] = useState(false);
-  const [showFollowupPickupPrompt, setShowFollowupPickupPrompt] =
-    useState(false);
+  const [showFollowupPickupPrompt, setShowFollowupPickupPrompt] = useState(false);
   const [creatingFollowupPickup, setCreatingFollowupPickup] = useState(false);
   const [paymentOptionVisible, setPaymentOptionVisible] = useState(false);
   const [qrVisible, setQrVisible] = useState(false);
@@ -162,13 +160,13 @@ export default function DeliveredOrderDetails() {
   const [actionMode, setActionMode] = useState<DeliveryActionMode>(null);
 
   const [rescheduleVisible, setRescheduleVisible] = useState(false);
-  const [orderToReschedule, setOrderToReschedule] =
-    useState<OrderDetails | null>(null);
+  const [orderToReschedule, setOrderToReschedule] = useState<OrderDetails | null>(null);
   const [rescheduleConfirmVisible, setRescheduleConfirmVisible] = useState(false);
   const [pendingDeliveryReschedule, setPendingDeliveryReschedule] = useState<{
     chosenDate: Date | null;
     answered: boolean;
   } | null>(null);
+
   const [rescheduling, setRescheduling] = useState(false);
   const [returnVisible, setReturnVisible] = useState(false);
   const [returningOrder, setReturningOrder] = useState(false);
@@ -405,7 +403,7 @@ export default function DeliveredOrderDetails() {
     }
   };
 
-  const navigateToDeliveredTab = () => {
+ const navigateToDeliveredTab = () => {
     router.replace({
       pathname: "/(rider)/(tabs)/tasks",
       params: { completedOrderId: orderId },
@@ -2633,4 +2631,3 @@ const modalStyles = StyleSheet.create({
     backgroundColor: "#ffffff",
   },
 });
-

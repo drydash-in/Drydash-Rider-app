@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ThemeProvider } from "../context/ThemeContext";
 import { useInAppAlert } from "@/hooks/useInAppAlert";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 export default function RootLayout() {
 
@@ -16,11 +17,13 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+     <LanguageProvider>
       <AuthProvider>
         <ThemeProvider>
           <Stack screenOptions={{ headerShown: false }} />
         </ThemeProvider>
       </AuthProvider>
+     </LanguageProvider>
     </SafeAreaProvider>
   );
 }

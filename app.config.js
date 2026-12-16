@@ -37,4 +37,3 @@ module.exports = ({ config }) => {
 
   return updatedConfig;
 };
-

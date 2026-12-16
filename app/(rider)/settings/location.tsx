@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/hooks/useTranslation";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Notifications from "expo-notifications";
@@ -20,6 +21,7 @@ import Constants from "expo-constants";
 import { locationService } from "@/services/locationService";
 import { promptBatteryOptimization } from "@/services/batteryOptimization";
 import { openOverlaySettingsDirectly } from "@/services/OverlayManager";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const getPackageName = () =>
   Constants.expoConfig?.android?.package ??
@@ -60,6 +62,8 @@ async function openAllSettings() {
 
 export default function LocationSettings() {
   const { theme, isDark } = useTheme();
+  const { t } = useTranslation();
+
   const [isEnabled, setIsEnabled] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [isRefreshingStatus, setIsRefreshingStatus] = useState(false);
@@ -72,6 +76,9 @@ export default function LocationSettings() {
     trackingRunning: false,
     batteryPrompted: false,
   });
+
+  // For handling upper clickable back arrow btn
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     let mounted = true;
@@ -97,7 +104,8 @@ export default function LocationSettings() {
       const permissionState = await locationService.checkPermissions();
       const notificationPerm = await Notifications.getPermissionsAsync();
       const tracking = await locationService.getTrackingStatus();
-      const batteryPrompted = (await AsyncStorage.getItem("battery_opt_prompted")) === "true";
+      const batteryPrompted =
+        (await AsyncStorage.getItem("battery_opt_prompted")) === "true";
 
       setDeviceCheck({
         location: permissionState !== "denied",
@@ -120,8 +128,8 @@ export default function LocationSettings() {
       const permissionState = await locationService.checkPermissions();
       if (permissionState === "denied") {
         Alert.alert(
-          "Location permission required",
-          "Please allow location access so the rider app can keep sharing location in the background.",
+          t.trackingSetup.alerts.locationPermissionTitle,
+          t.trackingSetup.alerts.locationPermissionMessage,
         );
         return;
       }
@@ -130,8 +138,8 @@ export default function LocationSettings() {
         const granted = await locationService.requestBackgroundPermission();
         if (!granted) {
           Alert.alert(
-            "Background permission needed",
-            "Allow location access all the time, then come back here and start tracking again.",
+            t.trackingSetup.alerts.backgroundPermissionTitle,
+            t.trackingSetup.alerts.backgroundPermissionMessage,
           );
           return;
         }
@@ -140,20 +148,23 @@ export default function LocationSettings() {
       const batteryOk = await promptBatteryOptimization();
       if (!batteryOk) {
         Alert.alert(
-          "Battery settings",
-          "Please set the app to Unrestricted and allow auto-start if the option exists.",
+          t.trackingSetup.alerts.batterySettingsTitle,
+          t.trackingSetup.alerts.batterySettingsMessage,
         );
       }
 
       const status = await locationService.getTrackingStatus();
       if (!status.isTracking) {
         Alert.alert(
-          "Tracking not started yet",
-          "Use the Start Location Sharing button on the dashboard after these settings are enabled.",
+          t.trackingSetup.alerts.trackingNotStartedTitle,
+          t.trackingSetup.alerts.trackingNotStartedMessage,
         );
       } else {
         setIsEnabled(true);
-        Alert.alert("Ready", "Your device is now prepared for live location sharing.");
+        Alert.alert(
+          t.trackingSetup.alerts.readyTitle,
+          t.trackingSetup.alerts.readyMessage,
+        );
       }
     } finally {
       setIsBusy(false);
@@ -165,7 +176,10 @@ export default function LocationSettings() {
       updateInterval: updateInterval * 1000,
       distanceFilter,
     });
-    Alert.alert("Saved", "Tracking preferences have been updated.");
+    Alert.alert(
+      t.trackingSetup.alerts.savedTitle,
+      t.trackingSetup.alerts.savedMessage,
+    );
   };
 
   return (
@@ -174,11 +188,13 @@ export default function LocationSettings() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top - 15 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[styles.title, { color: theme.text }]}>Tracking Setup</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t.trackingSetup.title}
+        </Text>
       </View>
 
       {/* HERO CARD */}
@@ -199,10 +215,10 @@ export default function LocationSettings() {
           </View>
           <View style={styles.heroCopy}>
             <Text style={[styles.heroTitle, { color: theme.text }]}>
-              Keep live location running
+              {t.trackingSetup.heroTitle}
             </Text>
             <Text style={[styles.heroSub, { color: theme.subText }]}>
-              This screen gives you the phone settings that matter for background sharing on your device.
+              {t.trackingSetup.heroSubtitle}
             </Text>
           </View>
         </View>
@@ -219,7 +235,7 @@ export default function LocationSettings() {
             <>
               <Ionicons name="play" size={18} color="#fff" />
               <Text style={styles.primaryButtonText}>
-                Prepare Device for Tracking
+                {t.trackingSetup.prepareTracking}
               </Text>
             </>
           )}
@@ -235,11 +251,14 @@ export default function LocationSettings() {
       >
         <View style={styles.cardTitleRow}>
           <Text style={[styles.cardTitle, { color: theme.text }]}>
-            Device check
+            {t.trackingSetup.deviceCheck}
           </Text>
           <TouchableOpacity
             onPress={refreshStatus}
-            style={[styles.refreshButton, { backgroundColor: theme.primary + "15" }]}
+            style={[
+              styles.refreshButton,
+              { backgroundColor: theme.primary + "15" },
+            ]}
             activeOpacity={0.8}
           >
             {isRefreshingStatus ? (
@@ -248,35 +267,45 @@ export default function LocationSettings() {
               <Ionicons name="refresh" size={16} color={theme.primary} />
             )}
             <Text style={[styles.refreshText, { color: theme.primary }]}>
-              Refresh
+              {t.trackingSetup.refresh}
             </Text>
           </TouchableOpacity>
         </View>
 
         <StatusRow
           ok={deviceCheck.location}
-          title="Location access"
-          subtitle="The app can read location on this phone."
+          title={t.trackingSetup.locationAccess}
+          subtitle={t.trackingSetup.locationAccessSubtitle}
+          okLabel={t.trackingSetup.ok}
+          needsWorkLabel={t.trackingSetup.needsWork}
         />
         <StatusRow
           ok={deviceCheck.backgroundLocation}
-          title="Background location"
-          subtitle="The app can keep sharing when the screen is off."
+          title={t.trackingSetup.backgroundLocation}
+          subtitle={t.trackingSetup.backgroundLocationSubtitle}
+          okLabel={t.trackingSetup.ok}
+          needsWorkLabel={t.trackingSetup.needsWork}
         />
         <StatusRow
           ok={deviceCheck.notifications}
-          title="Notifications"
-          subtitle="The live tracking notification can stay visible."
+          title={t.trackingSetup.notifications}
+          subtitle={t.trackingSetup.notificationsSubtitle}
+          okLabel={t.trackingSetup.ok}
+          needsWorkLabel={t.trackingSetup.needsWork}
         />
         <StatusRow
           ok={deviceCheck.trackingRunning}
-          title="Tracking service"
-          subtitle="Live sharing is currently running."
+          title={t.trackingSetup.trackingService}
+          subtitle={t.trackingSetup.trackingServiceSubtitle}
+          okLabel={t.trackingSetup.ok}
+          needsWorkLabel={t.trackingSetup.needsWork}
         />
         <StatusRow
           ok={deviceCheck.batteryPrompted}
-          title="Battery exemption"
-          subtitle="You already opened the battery optimization flow once."
+          title={t.trackingSetup.batteryExemption}
+          subtitle={t.trackingSetup.batteryExemptionSubtitle}
+          okLabel={t.trackingSetup.ok}
+          needsWorkLabel={t.trackingSetup.needsWork}
         />
       </View>
 
@@ -288,39 +317,39 @@ export default function LocationSettings() {
         ]}
       >
         <Text style={[styles.cardTitle, { color: theme.text }]}>
-          Quick phone settings
+          {t.trackingSetup.quickSettings}
         </Text>
 
         <SettingAction
           icon="layers-outline"
-          title="Display Over Other Apps"
-          subtitle="Allow floating mini-window tracking overlay when using other apps."
+          title={t.trackingSetup.displayOverlay}
+          subtitle={t.trackingSetup.displayOverlaySubtitle}
           onPress={openOverlaySettingsDirectly}
         />
         <SettingAction
           icon="phone-portrait-outline"
-          title="Open App Info"
-          subtitle="Turn on notifications, background activity, and check permissions."
+          title={t.trackingSetup.appInfo}
+          subtitle={t.trackingSetup.appInfoSubtitle}
           onPress={openAppDetails}
         />
         <SettingAction
           icon="battery-charging-outline"
-          title="Open Battery Settings"
-          subtitle="Set this app to Unrestricted / Don't optimize."
+          title={t.trackingSetup.batterySettings}
+          subtitle={t.trackingSetup.batterySettingsSubtitle}
           onPress={() => {
             void promptBatteryOptimization();
           }}
         />
         <SettingAction
           icon="navigate-outline"
-          title="Open Location Settings"
-          subtitle="Make sure GPS and location services are enabled."
+          title={t.trackingSetup.locationSettings}
+          subtitle={t.trackingSetup.locationSettingsSubtitle}
           onPress={openLocationSettings}
         />
         <SettingAction
           icon="settings-outline"
-          title="Open All Settings"
-          subtitle="Access system settings page if needed."
+          title={t.trackingSetup.allSettings}
+          subtitle={t.trackingSetup.allSettingsSubtitle}
           onPress={openAllSettings}
         />
       </View>
@@ -333,12 +362,12 @@ export default function LocationSettings() {
         ]}
       >
         <Text style={[styles.cardTitle, { color: theme.text }]}>
-          Tracking preferences
+          {t.trackingSetup.preferences}
         </Text>
 
         <View style={styles.settingRow}>
           <Text style={[styles.settingLabel, { color: theme.text }]}>
-            Update Interval
+            {t.trackingSetup.updateInterval}
           </Text>
           <View style={styles.optionRow}>
             {[30, 60, 120, 300].map((seconds) => (
@@ -347,7 +376,9 @@ export default function LocationSettings() {
                 style={[
                   styles.optionPill,
                   { backgroundColor: isDark ? "#334155" : "#f1f5f9" },
-                  updateInterval === seconds && { backgroundColor: theme.primary },
+                  updateInterval === seconds && {
+                    backgroundColor: theme.primary,
+                  },
                 ]}
                 onPress={() => setUpdateInterval(seconds)}
               >
@@ -367,7 +398,7 @@ export default function LocationSettings() {
 
         <View style={styles.settingRow}>
           <Text style={[styles.settingLabel, { color: theme.text }]}>
-            Movement Sensitivity
+            {t.trackingSetup.movementSensitivity}
           </Text>
           <View style={styles.optionRow}>
             {[5, 10, 25, 50].map((meters) => (
@@ -399,7 +430,9 @@ export default function LocationSettings() {
           onPress={handleSavePreferences}
           activeOpacity={0.88}
         >
-          <Text style={styles.secondaryButtonText}>Save Preferences</Text>
+          <Text style={styles.secondaryButtonText}>
+            {t.trackingSetup.savePreferences}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -411,10 +444,10 @@ export default function LocationSettings() {
         ]}
       >
         <Text style={[styles.cardTitle, { color: theme.text }]}>
-          Why this matters
+          {t.trackingSetup.whyThisMatters}
         </Text>
         <Text style={[styles.infoText, { color: theme.subText }]}>
-          Android can pause background work aggressively when the screen is off. A foreground service, battery exemption, and auto-start approval are the practical way to keep live location sharing running.
+          {t.trackingSetup.whyThisMattersText}
         </Text>
       </View>
 
@@ -427,7 +460,9 @@ export default function LocationSettings() {
         activeOpacity={0.88}
       >
         <Ionicons name="speedometer-outline" size={18} color="#fff" />
-        <Text style={styles.footerButtonText}>Go to Dashboard</Text>
+        <Text style={styles.footerButtonText}>
+          {t.trackingSetup.goToDashboard}
+        </Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -445,6 +480,7 @@ function SettingAction({
   onPress: () => Promise<void> | void;
 }) {
   const { theme } = useTheme();
+
   return (
     <TouchableOpacity
       style={[styles.actionRow, { borderTopColor: theme.border }]}
@@ -455,8 +491,12 @@ function SettingAction({
         <Ionicons name={icon} size={20} color={theme.primary} />
       </View>
       <View style={styles.actionCopy}>
-        <Text style={[styles.actionTitle, { color: theme.text }]}>{title}</Text>
-        <Text style={[styles.actionSubtitle, { color: theme.subText }]}>{subtitle}</Text>
+        <Text style={[styles.actionTitle, { color: theme.text }]}>
+          {title}
+        </Text>
+        <Text style={[styles.actionSubtitle, { color: theme.subText }]}>
+          {subtitle}
+        </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={theme.subText} />
     </TouchableOpacity>
@@ -467,12 +507,17 @@ function StatusRow({
   ok,
   title,
   subtitle,
+  okLabel,
+  needsWorkLabel,
 }: {
   ok: boolean;
   title: string;
   subtitle: string;
+  okLabel: string;
+  needsWorkLabel: string;
 }) {
   const { theme } = useTheme();
+
   return (
     <View style={[styles.statusRow, { borderTopColor: theme.border }]}>
       <View
@@ -488,13 +533,15 @@ function StatusRow({
         />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.statusTitle, { color: theme.text }]}>{title}</Text>
+        <Text style={[styles.statusTitle, { color: theme.text }]}>
+          {title}
+        </Text>
         <Text style={[styles.statusSubtitle, { color: theme.subText }]}>
           {subtitle}
         </Text>
       </View>
       <Text style={[styles.statusLabel, { color: ok ? "#10b981" : "#ef4444" }]}>
-        {ok ? "OK" : "Needs work"}
+        {ok ? okLabel : needsWorkLabel}
       </Text>
     </View>
   );
