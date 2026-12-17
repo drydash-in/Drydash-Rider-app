@@ -126,6 +126,7 @@ type Props = {
 };
 
 import { useRiderData } from "@/context/RiderDataContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function PickupWorkflowScreen({
   orderId: propOrderId,
@@ -134,6 +135,8 @@ export default function PickupWorkflowScreen({
   const routeParams = useLocalSearchParams<{ orderId?: string }>();
   const orderId = propOrderId || routeParams?.orderId || "";
 
+  const  {showAlert , hideAlert , AlertComponent} = useInAppAlert();
+  
   const { theme, isDark } = useTheme();
   const { activeTrip, checkIsTripStartedToday } = useRiderData();
   const insets = useSafeAreaInsets();
@@ -1182,51 +1185,244 @@ export default function PickupWorkflowScreen({
       xhr.send(null);
     });
 
+
+  // const submitPickup = async () => {
+  //   Alert.alert(
+  //     pw.alerts.noItems,
+  //     pw.alerts.captureOneItem,
+  //   );
+  
+  //   if (!capturedItems.length) {
+  //     Alert.alert(
+  //       pw.alerts.noItems,
+  //       pw.alerts.captureOneItem,
+  //     );
+  //     return;
+  //   }
+
+  //   if (!locationCoords) {
+  //     Alert.alert(
+  //       pw.alerts.locationNotReady,
+  //       pw.alerts.locationStillUnavailable,
+  //     );
+  //     return;
+  //   }
+
+  //   if (user?._id) {
+  //     const isTripStarted = await checkIsTripStartedToday(user._id);
+
+  //     if (!isTripStarted) {
+  //       Alert.alert(
+  //         pw.alerts.tripNotStarted,
+  //         pw.alerts.startTripFirst,
+  //         [
+  //           {
+  //             text: pw.cancel,
+  //             style: "cancel",
+  //           },
+  //           {
+  //             text: pw.alerts.startTripNow,
+  //             onPress: () =>
+  //               router.push("/(rider)/(tabs)/dashboard"),
+  //           },
+  //         ],
+  //       );
+
+  //       return;
+  //     }
+  //   }
+
+  //   setSubmitting(true);
+
+  //   const form = new FormData();
+
+  //   form.append(
+  //     "items",
+  //     JSON.stringify(
+  //       capturedItems.map((item) => ({
+  //         itemId: item.itemId,
+  //         quantity: 1,
+  //         scopeKey: item.scopeKey,
+  //       })),
+  //     ),
+  //   );
+
+  //   form.append("location", JSON.stringify(locationCoords));
+
+  //   const isWeb = Platform.OS === "web";
+
+  //   for (const item of capturedItems) {
+  //     for (const photoUri of item.photos) {
+  //       const filename =
+  //         photoUri.split("/").pop() || `${item.scopeKey}.jpg`;
+
+  //       try {
+  //         if (isWeb) {
+  //           const blob = await uriToBlob(photoUri);
+
+  //           form.append(
+  //             `itemImages[${item.scopeKey}]`,
+  //             blob as any,
+  //             filename,
+  //           );
+  //         } else {
+  //           form.append(
+  //             `itemImages[${item.scopeKey}]`,
+  //             {
+  //               uri: photoUri,
+  //               name: filename,
+  //               type: "image/jpeg",
+  //             } as any,
+  //           );
+  //         }
+  //       } catch (error) {
+  //         console.error("Failed to attach image", error);
+  //       }
+  //     }
+  //   }
+
+  //   if (audioUri) {
+  //     const audioName = audioUri.split("/").pop() || "voice.m4a";
+
+  //     try {
+  //       if (isWeb) {
+  //         const blob = await uriToBlob(audioUri);
+
+  //         form.append("voice", blob as any, audioName);
+  //       } else {
+  //         form.append(
+  //           "voice",
+  //           {
+  //             uri: audioUri,
+  //             name: audioName,
+  //             type: "audio/m4a",
+  //           } as any,
+  //         );
+  //       }
+  //     } catch (error) {
+  //       console.error("Failed to attach voice", error);
+  //     }
+  //   }
+
+  //   try {
+  //     const res = await fetch(
+  //       `${API_URL}/rider/uploadFiles/${orderId}`,
+  //       {
+  //         method: "POST",
+  //         headers: {
+  //           Accept: "application/json",
+  //           "x-client-type": "mobile",
+  //         },
+  //         body: form,
+  //       },
+  //     );
+
+  //     const json = await res.json().catch(() => null);
+
+  //     if (!res.ok) {
+  //       throw new Error(
+  //         json?.message || `${pw.alerts.uploadFailed} (${res.status})`,
+  //       );
+  //     }
+
+  //     Alert.alert(
+  //       pw.alerts.success,
+  //       json?.message || pw.alerts.pickupCompleted,
+  //       [
+  //         {
+  //           text: "OK",
+  //           onPress: () =>
+  //             router.replace({
+  //               pathname: "/(rider)/(tabs)/tasks",
+  //               params: { completedOrderId: orderId },
+  //             }),
+  //         },
+  //       ],
+  //     );
+  //   } catch (error: any) {
+  //     Alert.alert(
+  //       pw.alerts.error,
+  //       error?.message || pw.alerts.uploadFailed,
+  //     );
+  //   } finally {
+  //     setSubmitting(false);
+  //   }
+  // };
+
+
   const submitPickup = async () => {
     if (!capturedItems.length) {
-      Alert.alert(
-        pw.alerts.noItems,
-        pw.alerts.captureOneItem,
-      );
+      showAlert({
+        title: pw.alerts.noItems,
+        message: pw.alerts.captureOneItem,
+        variant: "warning",
+      });
       return;
     }
-
+  
     if (!locationCoords) {
-      Alert.alert(
-        pw.alerts.locationNotReady,
-        pw.alerts.locationStillUnavailable,
-      );
+      showAlert({
+        title: pw.alerts.locationNotReady,
+        message: pw.alerts.locationStillUnavailable,
+        variant: "warning",
+      });
       return;
     }
-
+  
     if (user?._id) {
       const isTripStarted = await checkIsTripStartedToday(user._id);
-
+  
       if (!isTripStarted) {
-        Alert.alert(
-          pw.alerts.tripNotStarted,
-          pw.alerts.startTripFirst,
-          [
+        showAlert({
+          title: pw.alerts.tripNotStarted,
+          message: pw.alerts.startTripFirst,
+          variant: "warning",
+          buttons: [
             {
               text: pw.cancel,
               style: "cancel",
             },
             {
               text: pw.alerts.startTripNow,
+              style: "primary",
               onPress: () =>
                 router.push("/(rider)/(tabs)/dashboard"),
             },
           ],
-        );
-
+        });
+  
         return;
       }
     }
+  
+    // Ask for confirmation before uploading.
+    showAlert({
+      title: t.alert.confirmation,
+      message: pw.confirmCompleteTask,
+      variant: "warning",
+      buttons: [
+        {
+          text: pw.alerts.cancel,
+          style: "cancel",
+        },
+        {
+          text: pw.alerts.confirm,
+          style: "primary",
+          onPress: async () => {
+            await completeTask();
+          },
+        },
+      ],
+    });
+    console.log("Clicked function")
+  };
 
+
+  const completeTask = async () => {
     setSubmitting(true);
-
+  
     const form = new FormData();
-
+  
     form.append(
       "items",
       JSON.stringify(
@@ -1237,20 +1433,20 @@ export default function PickupWorkflowScreen({
         })),
       ),
     );
-
+  
     form.append("location", JSON.stringify(locationCoords));
-
+  
     const isWeb = Platform.OS === "web";
-
+  
     for (const item of capturedItems) {
       for (const photoUri of item.photos) {
         const filename =
           photoUri.split("/").pop() || `${item.scopeKey}.jpg`;
-
+  
         try {
           if (isWeb) {
             const blob = await uriToBlob(photoUri);
-
+  
             form.append(
               `itemImages[${item.scopeKey}]`,
               blob as any,
@@ -1271,14 +1467,14 @@ export default function PickupWorkflowScreen({
         }
       }
     }
-
+  
     if (audioUri) {
       const audioName = audioUri.split("/").pop() || "voice.m4a";
-
+  
       try {
         if (isWeb) {
           const blob = await uriToBlob(audioUri);
-
+  
           form.append("voice", blob as any, audioName);
         } else {
           form.append(
@@ -1294,7 +1490,7 @@ export default function PickupWorkflowScreen({
         console.error("Failed to attach voice", error);
       }
     }
-
+  
     try {
       const res = await fetch(
         `${API_URL}/rider/uploadFiles/${orderId}`,
@@ -1307,21 +1503,23 @@ export default function PickupWorkflowScreen({
           body: form,
         },
       );
-
+  
       const json = await res.json().catch(() => null);
-
+  
       if (!res.ok) {
         throw new Error(
           json?.message || `${pw.alerts.uploadFailed} (${res.status})`,
         );
       }
-
-      Alert.alert(
-        pw.alerts.success,
-        json?.message || pw.alerts.pickupCompleted,
-        [
+  
+      showAlert({
+        title: pw.alerts.success,
+        message: json?.message || pw.alerts.pickupCompleted,
+        variant: "success",
+        buttons: [
           {
             text: "OK",
+            style: "primary",
             onPress: () =>
               router.replace({
                 pathname: "/(rider)/(tabs)/tasks",
@@ -1329,12 +1527,13 @@ export default function PickupWorkflowScreen({
               }),
           },
         ],
-      );
+      });
     } catch (error: any) {
-      Alert.alert(
-        pw.alerts.error,
-        error?.message || pw.alerts.uploadFailed,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: error?.message || pw.alerts.uploadFailed,
+        variant: "error",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -1351,6 +1550,8 @@ export default function PickupWorkflowScreen({
         { backgroundColor: theme.background },
       ]}
     >
+    <AlertComponent/>
+
       <ScrollView
         ref={pickupScrollRef}
         scrollEnabled={!isCatalogListTouching}

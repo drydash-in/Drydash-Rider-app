@@ -25,6 +25,14 @@ const en = {
       invalidOtp: "Invalid OTP code. Please try again.",
     },
     }, 
+    alert: {
+      success: "SUCCESS",
+      error: "ERROR",
+      warning: "WARNING",
+      information: "INFORMATION",
+      confirmation: "CONFIRMATION",
+      ok: "OK",
+    },
     common: {
       home: "Home",
       cancel: "Cancel",
@@ -57,6 +65,9 @@ const en = {
       gpsReady: "GPS ready",
       setup: "Setup",
     
+      noTripStarted: "No Trip Started Yet",
+      startTripBeforeWorkflow:
+        "You need to start your trip before you can start the Complete Task.",
       noTaskAssigned: "No Task Assigned",
       taskNotAssignedMessage: "Your task has not been assigned yet. Please wait until a task is assigned to you.",
       permissionRequired: "Permission Required",
@@ -96,7 +107,7 @@ const en = {
       deliverySlot: "Delivery Slot",
       navigate: "Navigate",
       viewDetails: "View Details",
-      startWorkflow: "Start Workflow",
+      startWorkflow: "Complete Task",
       stopLocationAddress: "Stop #{index} Location Address",
     
       endOdometerTrip: "End Odometer Trip",
@@ -259,7 +270,10 @@ const en = {
       cameraPermissionRequired: "Camera permission required.",
       confirmPhotos: "Confirm Photos",
       confirmPhotosCount: "Confirm Photos ({count})",
-    
+
+      confirmCompleteTask: "Are you sure you want to complete this task? This action cannot be undone.",
+      completeTask: "Complete Task",
+
       cancelPickup: "Cancel Pickup",
       cancelReasonPlaceholder:
         "Enter reason OR record voice (one required)",
@@ -288,52 +302,58 @@ const en = {
         locationUnavailable: "Location unavailable",
         locationFetchFailed:
           "We could not fetch location in the background. Please enable it and try again.",
-    
+      
+        cancel: "Cancel",
+        confirm: "Confirmation",
+        confirmCompleteTask:
+          "Are you sure you want to complete this task? This action cannot be undone.",
+        completeTask: "Complete Task",
+      
         success: "Success",
         error: "Error",
         permissionRequired: "Permission required",
         microphonePermission: "Microphone permission is needed.",
         cameraPermission: "Camera permission is required.",
-    
+      
         recordingFailed: "Recording failed",
         couldNotStartRecording: "Could not start recording.",
         couldNotFinishRecording: "Could not finish recording.",
         stopRecordingFailed: "Failed to stop recording",
-    
+      
         playbackError: "Playback error",
         unablePlayback: "Unable to play/pause recording.",
         unablePlayVoice: "Unable to play the voice note.",
-    
+      
         missingOrderId: "Missing order id",
         userInfoMissing: "User information missing. Please log in again.",
         pickupCancelled: "Pickup cancelled",
         requestTimeout: "Request timed out. Please check your connection.",
-    
+      
         captureFailed: "Failed to capture image",
         fileLoadFailed: "Failed to load file",
-    
+      
         selectItem: "Select item",
         chooseItem: "Choose an item for these photos.",
         capturePhotos: "Capture photos",
         takePhotoFirst: "Take at least one photo first.",
-    
+      
         noItems: "No items",
         captureOneItem:
           "Capture at least one item before completing pickup.",
-    
+      
         locationNotReady: "Location not ready",
         locationStillUnavailable:
           "Location is still unavailable. Please enable it and wait a moment before completing pickup.",
-    
+      
         tripNotStarted: "Trip / Shift Not Started 🛑",
         startTripFirst:
           "You cannot complete a pickup until you start your trip for today. Please go to the Dashboard to enter your starting Odometer reading.",
         startTripNow: "Start Trip Now",
-    
+      
         uploadFailed: "Upload failed",
         pickupCompleted: "Pickup completed successfully.",
         rescheduled: "Pickup rescheduled successfully",
-    
+      
         failedToLoad: "Failed to load pickup",
         failedToLoadCatalog: "Failed to load catalog items",
         failedToReschedule: "Failed to reschedule pickup",
@@ -441,7 +461,7 @@ const en = {
       collect: "Collect :",
       pickupSlot: "Pickup Slot:",
       deliverySlot: "Delivery Slot:",
-      startWorkflow: "Start Workflow",
+      startWorkflow: "Complete Task",
     
       remainingRouteTasks: "Remaining Route Tasks",
       slot: "Slot:",

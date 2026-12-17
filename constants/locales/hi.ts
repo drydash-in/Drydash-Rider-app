@@ -1,5 +1,5 @@
 const hi = {
-  auth: {
+    auth: {
     welcomeTitle: "Shiptos में आपका स्वागत है",
     welcomeSubtitle: "राइडर के रूप में लॉग इन करने के लिए अपना पंजीकृत मोबाइल नंबर दर्ज करें",
     mobilePlaceholder: "10 अंकों का मोबाइल नंबर",
@@ -27,6 +27,14 @@ const hi = {
     },
 
     },
+    alert: {
+      success: "सफल",
+      error: "त्रुटि",
+      warning: "चेतावनी",
+      information: "जानकारी",
+      confirmation: "पुष्टि",
+      ok: "ठीक है",
+    },
     common: {
       home: "होम",
       cancel: "रद्द करें",
@@ -42,7 +50,7 @@ const hi = {
       evening: "शाम",
       night: "रात",
       readyToManageTasks: "अपने सक्रिय डिलीवरी कार्यों को संभालने के लिए तैयार रहें",
-    
+      
       odometerLocation: "ओडोमीटर और लोकेशन",
       trackingActive: "ट्रैकिंग चालू है",
       trackingOff: "ट्रैकिंग बंद है",
@@ -59,7 +67,9 @@ const hi = {
       syncingLocation: "लोकेशन सिंक हो रही है...",
       gpsReady: "GPS तैयार है",
       setup: "सेटअप",
-    
+      noTripStarted: "अभी तक कोई ट्रिप शुरू नहीं हुई है",
+      startTripBeforeWorkflow:
+        "कार्य शुरू करने से पहले आपको अपनी ट्रिप शुरू करनी होगी।",
       noTaskAssigned: "कोई कार्य असाइन नहीं किया गया",
       taskNotAssignedMessage: "आपको अभी तक कोई कार्य असाइन नहीं किया गया है। कृपया कार्य असाइन होने तक प्रतीक्षा करें।",
       permissionRequired: "अनुमति आवश्यक है",
@@ -264,6 +274,9 @@ const hi = {
       confirmPhotos: "फोटो कन्फर्म करें",
       confirmPhotosCount: "फोटो कन्फर्म करें ({count})",
     
+      confirmCompleteTask: "क्या आप वाकई इस टास्क को पूरा करना चाहते हैं? इस कार्रवाई को वापस नहीं किया जा सकता।",
+      completeTask: "टास्क पूरा करें",
+      
       cancelPickup: "पिकअप रद्द करें",
       cancelReasonPlaceholder:
         "कारण लिखें या वॉइस रिकॉर्ड करें (एक आवश्यक है)",
@@ -284,67 +297,73 @@ const hi = {
         "क्या आप वाकई इस पिकअप का समय {date} करना चाहते हैं?",
       rescheduleConfirmFallback:
         "क्या आप वाकई इस पिकअप का समय बदलना चाहते हैं?",
-    
-      alerts: {
-        locationNeeded: "लोकेशन आवश्यक है",
-        enableLocation:
-          "पिकअप पूरा करने के लिए कृपया लोकेशन चालू करें ताकि आपकी वर्तमान स्थिति का उपयोग किया जा सके।",
-        locationUnavailable: "लोकेशन उपलब्ध नहीं है",
-        locationFetchFailed:
-          "बैकग्राउंड में लोकेशन प्राप्त नहीं हो सकी। कृपया लोकेशन चालू करके दोबारा प्रयास करें।",
-    
-        success: "सफल",
-        error: "त्रुटि",
-        permissionRequired: "अनुमति आवश्यक है",
-        microphonePermission: "माइक्रोफोन की अनुमति आवश्यक है।",
-        cameraPermission: "कैमरा की अनुमति आवश्यक है।",
-    
-        recordingFailed: "रिकॉर्डिंग विफल",
-        couldNotStartRecording: "रिकॉर्डिंग शुरू नहीं हो सकी।",
-        couldNotFinishRecording: "रिकॉर्डिंग पूरी नहीं हो सकी।",
-        stopRecordingFailed: "रिकॉर्डिंग बंद नहीं हो सकी",
-    
-        playbackError: "प्लेबैक त्रुटि",
-        unablePlayback: "रिकॉर्डिंग चलाने या रोकने में असमर्थ।",
-        unablePlayVoice: "वॉइस नोट चलाने में असमर्थ।",
-    
-        missingOrderId: "ऑर्डर आईडी उपलब्ध नहीं है",
-        userInfoMissing:
-          "यूज़र की जानकारी उपलब्ध नहीं है। कृपया दोबारा लॉग इन करें।",
-        pickupCancelled: "पिकअप रद्द कर दिया गया",
-        requestTimeout:
-          "रिक्वेस्ट का समय समाप्त हो गया। कृपया अपना इंटरनेट कनेक्शन जाँचें।",
-    
-        captureFailed: "फोटो लेने में विफल",
-        fileLoadFailed: "फाइल लोड नहीं हो सकी",
-    
-        selectItem: "आइटम चुनें",
-        chooseItem: "इन फोटो के लिए एक आइटम चुनें।",
-        capturePhotos: "फोटो लें",
-        takePhotoFirst: "कृपया पहले कम से कम एक फोटो लें।",
-    
-        noItems: "कोई आइटम नहीं",
-        captureOneItem:
-          "पिकअप पूरा करने से पहले कम से कम एक आइटम की फोटो लें।",
-    
-        locationNotReady: "लोकेशन तैयार नहीं है",
-        locationStillUnavailable:
-          "लोकेशन अभी उपलब्ध नहीं है। कृपया इसे चालू करें और पिकअप पूरा करने से पहले कुछ देर प्रतीक्षा करें।",
-    
-        tripNotStarted: "ट्रिप / शिफ्ट शुरू नहीं हुई है 🛑",
-        startTripFirst:
-          "आज की ट्रिप शुरू किए बिना आप पिकअप पूरा नहीं कर सकते। कृपया डैशबोर्ड पर जाकर शुरुआती ओडोमीटर रीडिंग दर्ज करें।",
-        startTripNow: "अभी ट्रिप शुरू करें",
-    
-        uploadFailed: "अपलोड विफल",
-        pickupCompleted: "पिकअप सफलतापूर्वक पूरा हुआ।",
-        rescheduled: "पिकअप का समय सफलतापूर्वक बदल दिया गया",
-    
-        failedToLoad: "पिकअप लोड नहीं हो सका",
-        failedToLoadCatalog: "आइटम लोड नहीं हो सके",
-        failedToReschedule: "पिकअप का समय बदलने में विफल",
-        failedToCancel: "पिकअप रद्द करने में विफल",
-      },
+        alerts: {
+          locationNeeded: "लोकेशन आवश्यक है",
+          enableLocation:
+            "पिकअप पूरा करने के लिए कृपया लोकेशन चालू करें ताकि आपकी वर्तमान स्थिति का उपयोग किया जा सके।",
+          locationUnavailable: "लोकेशन उपलब्ध नहीं है",
+          locationFetchFailed:
+            "बैकग्राउंड में लोकेशन प्राप्त नहीं हो सकी। कृपया लोकेशन चालू करके दोबारा प्रयास करें।",
+        
+          success: "सफल",
+          error: "त्रुटि",
+          permissionRequired: "अनुमति आवश्यक है",
+          microphonePermission: "माइक्रोफोन की अनुमति आवश्यक है।",
+          cameraPermission: "कैमरा की अनुमति आवश्यक है।",
+        
+          recordingFailed: "रिकॉर्डिंग विफल",
+          couldNotStartRecording: "रिकॉर्डिंग शुरू नहीं हो सकी।",
+          couldNotFinishRecording: "रिकॉर्डिंग पूरी नहीं हो सकी।",
+          stopRecordingFailed: "रिकॉर्डिंग बंद नहीं हो सकी",
+        
+          playbackError: "प्लेबैक त्रुटि",
+          unablePlayback: "रिकॉर्डिंग चलाने या रोकने में असमर्थ।",
+          unablePlayVoice: "वॉइस नोट चलाने में असमर्थ।",
+        
+          missingOrderId: "ऑर्डर आईडी उपलब्ध नहीं है",
+          userInfoMissing:
+            "यूज़र की जानकारी उपलब्ध नहीं है। कृपया दोबारा लॉग इन करें।",
+          pickupCancelled: "पिकअप रद्द कर दिया गया",
+          requestTimeout:
+            "रिक्वेस्ट का समय समाप्त हो गया। कृपया अपना इंटरनेट कनेक्शन जाँचें।",
+        
+          captureFailed: "फोटो लेने में विफल",
+          fileLoadFailed: "फाइल लोड नहीं हो सकी",
+        
+          selectItem: "आइटम चुनें",
+          chooseItem: "इन फोटो के लिए एक आइटम चुनें।",
+          capturePhotos: "फोटो लें",
+          takePhotoFirst: "कृपया पहले कम से कम एक फोटो लें।",
+        
+          noItems: "कोई आइटम नहीं",
+          captureOneItem:
+            "पिकअप पूरा करने से पहले कम से कम एक आइटम की फोटो लें।",
+        
+          locationNotReady: "लोकेशन तैयार नहीं है",
+          locationStillUnavailable:
+            "लोकेशन अभी उपलब्ध नहीं है। कृपया इसे चालू करें और पिकअप पूरा करने से पहले कुछ देर प्रतीक्षा करें।",
+        
+          tripNotStarted: "ट्रिप / शिफ्ट शुरू नहीं हुई है 🛑",
+          startTripFirst:
+            "आज की ट्रिप शुरू किए बिना आप पिकअप पूरा नहीं कर सकते। कृपया डैशबोर्ड पर जाकर शुरुआती ओडोमीटर रीडिंग दर्ज करें।",
+          startTripNow: "अभी ट्रिप शुरू करें",
+        
+          confirmCompleteTask:
+            "क्या आप वाकई इस टास्क को पूरा करना चाहते हैं? इस कार्रवाई को वापस नहीं किया जा सकता।",
+          completeTask: "टास्क पूरा करें",
+          cancel: "रद्द करें",
+          confirm: "पुष्टि करें",
+        
+          uploadFailed: "अपलोड विफल",
+          pickupCompleted: "पिकअप सफलतापूर्वक पूरा हुआ।",
+          rescheduled: "पिकअप का समय सफलतापूर्वक बदल दिया गया",
+        
+          failedToLoad: "पिकअप लोड नहीं हो सका",
+          failedToLoadCatalog: "आइटम लोड नहीं हो सके",
+          failedToReschedule: "पिकअप का समय बदलने में विफल",
+          failedToCancel: "पिकअप रद्द करने में विफल",
+        },
+
     },
     riderProfile: {
       riderUser: "राइडर यूज़र",

@@ -37,6 +37,7 @@ import {
   getPickupSlotAndDelayInfo,
   getDeliverySlotAndDelayInfo,
 } from "@/utils/slotDelayHelper";
+import { useNotification } from "@/context/NotificationContext";
 
 const { height } = Dimensions.get("window");
 
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { activeTrip, refreshActiveTrip } = useRiderData();
   const { t } = useTranslation();
+  const { notify } = useNotification();
 
   const {
     isTracking,
@@ -55,7 +57,7 @@ export default function Dashboard() {
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
-
+  
   const { showAlert, AlertComponent } = useInAppAlert();
 
   const [showTrackingGuide, setShowTrackingGuide] = useState<boolean>(false);
@@ -71,6 +73,7 @@ export default function Dashboard() {
   const [endImage, setEndImage] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
 
+  const [isTripStartedCheck , setTripStartedCheck] = useState(false);
   const [isStartingTrip, setIsStartingTrip] = useState<boolean>(false);
   const [isEndingTrip, setIsEndingTrip] = useState<boolean>(false);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
@@ -285,6 +288,7 @@ export default function Dashboard() {
     }
 
     setIsStartingTrip(true);
+    setTripStartedCheck(true);
 
     const form = new FormData();
     form.append("riderId", user._id);
@@ -314,13 +318,19 @@ export default function Dashboard() {
           await toggleTracking();
         }
 
-        showAlert({
+        // showAlert({
+        //   title: t.dashboard.tripStarted,
+        //   message: t.dashboard.tripStartedMessage,
+        //   variant: "success",
+        //   buttons: [
+        //     { text: t.dashboard.okay, style: "primary" },
+        //   ],
+        // });
+
+        notify({
           title: t.dashboard.tripStarted,
           message: t.dashboard.tripStartedMessage,
           variant: "success",
-          buttons: [
-            { text: t.dashboard.okay, style: "primary" },
-          ],
         });
       } else {
         showAlert({
@@ -344,6 +354,7 @@ export default function Dashboard() {
       });
     } finally {
       setIsStartingTrip(false);
+      setTripStartedCheck(true);
     }
   };
 
@@ -429,12 +440,27 @@ export default function Dashboard() {
       });
     } finally {
       setIsEndingTrip(false);
+      setTripStartedCheck(false);
     }
   };
 
   // Navigate to pickup or delivery workflow
   const handleStartWorkflow = (stop: VRPStop) => {
     if (stop.type === "depot") return;
+    if(!isTripStartedCheck){
+      showAlert({
+        title: t.dashboard.noTripStarted,
+        message: t.dashboard.startTripBeforeWorkflow,
+        variant: "info",
+        buttons: [
+          {
+            text: t.dashboard.okay,
+            style: "primary",
+          },
+        ],
+      });
+      return ;
+    }
 
     setMiniWindowSuppressed(true);
 
@@ -1619,6 +1645,7 @@ export default function Dashboard() {
                       },
                     ]}
                     onPress={() =>
+
                       handleStartWorkflow(currentTask)
                     }
                     activeOpacity={0.8}

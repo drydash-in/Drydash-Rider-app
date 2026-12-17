@@ -7,7 +7,7 @@ type AlertVariant = "success" | "error" | "warning" | "info" | "confirm";
 type AlertButton = {
   text: string;
   onPress?: () => void;
-  style?: "primary" | "secondary" | "destructive";
+  style?: "primary" | "secondary" | "destructive" | "cancel";
   closeOnPress?: boolean;
 };
 
@@ -21,13 +21,24 @@ type AlertConfig = {
 
 export function useInAppAlert() {
   const [visible, setVisible] = useState(false);
+
   const [config, setConfig] = useState<AlertConfig>({
     title: "",
     message: "",
+    variant: "info",
+    buttons: undefined,
+    dismissible: true,
   });
 
   const showAlert = (options: AlertConfig) => {
-    setConfig(options);
+    setConfig({
+      title: options.title,
+      message: options.message,
+      variant: options.variant ?? "info",
+      buttons: options.buttons,
+      dismissible: options.dismissible ?? true,
+    });
+
     setVisible(true);
   };
 
