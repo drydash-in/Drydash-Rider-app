@@ -13,30 +13,40 @@ import {
 } from "react-native";
 import { useTheme } from "../../../context/ThemeContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function RiderProfile() {
   const { theme, isDark } = useTheme();
   const { user, logout } = useAuth();
 
   const { t } = useTranslation();
+   const {showAlert , AlertComponent  } = useInAppAlert()
   const rp = t.riderProfile;
 
   const handleLogout = async () => {
-    Alert.alert(rp.logoutTitle, rp.logoutMessage, [
-      { text: rp.cancel, style: "cancel" },
-      {
-        text: rp.logout,
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await logout();
-            router.replace("/(auth)/rider-login");
-          } catch (error) {
-            console.log("Logout error:", error);
-          }
+    showAlert({
+      title: rp.logoutTitle,
+      message: rp.logoutMessage,
+      variant: "confirm",
+      buttons: [
+        {
+          text: rp.cancel,
+          style: "cancel",
         },
-      },
-    ]);
+        {
+          text: rp.logout,
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await logout();
+              router.replace("/(auth)/rider-login");
+            } catch (error) {
+              console.log("Logout error:", error);
+            }
+          },
+        },
+      ],
+    });
   };
 
   return (
@@ -45,6 +55,7 @@ export default function RiderProfile() {
       contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
       showsVerticalScrollIndicator={false}
     >
+       <AlertComponent/>
       {/* PROFILE HEADER CARD */}
       <View
         style={[
