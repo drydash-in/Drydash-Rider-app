@@ -60,7 +60,8 @@ export const RiderDataProvider = ({
   const [loadingTrip, setLoadingTrip] = useState<boolean>(false);
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
-
+  const [isTripStartedCheck , setTripStartedCheck] = useState(false);
+  
   const refreshActiveTrip = useCallback(async (riderId: string, email?: string) => {
     if (!riderId) return null;
     setLoadingTrip(true);
@@ -153,6 +154,8 @@ export const RiderDataProvider = ({
         deliveries,
         setDeliveries,
         addDeliveryRealtime,
+        isTripStartedCheck , 
+        setTripStartedCheck
       }}
     >
       {children}

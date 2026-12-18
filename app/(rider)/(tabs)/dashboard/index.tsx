@@ -44,7 +44,7 @@ const { height } = Dimensions.get("window");
 export default function Dashboard() {
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
-  const { activeTrip, refreshActiveTrip } = useRiderData();
+  const { activeTrip, refreshActiveTrip , isTripStartedCheck , setTripStartedCheck } = useRiderData();
   const { t } = useTranslation();
   const { notify } = useNotification();
 
@@ -73,7 +73,6 @@ export default function Dashboard() {
   const [endImage, setEndImage] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
 
-  const [isTripStartedCheck , setTripStartedCheck] = useState(false);
   const [isStartingTrip, setIsStartingTrip] = useState<boolean>(false);
   const [isEndingTrip, setIsEndingTrip] = useState<boolean>(false);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);

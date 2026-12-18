@@ -8,6 +8,8 @@ import { openMapsNavigation } from "@/utils/navigationHelper";
 import { setMiniWindowSuppressed } from "@/services/OverlayManager";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
+
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
@@ -29,7 +31,7 @@ export default function TasksScreen() {
   const { theme, isDark } = useTheme();
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { activeTrip, refreshActiveTrip } = useRiderData();
+  const { activeTrip, refreshActiveTrip , isTripStartedCheck } = useRiderData();
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [showAllRemaining, setShowAllRemaining] = useState<boolean>(false);
@@ -89,10 +91,27 @@ export default function TasksScreen() {
   const remainingStops = taskStops.filter((s) => s !== currentTask && !isDone(s));
   const completedStops = taskStops.filter((s) => isDone(s));
 
+  const { showAlert, AlertComponent } = useInAppAlert();
+
   console.log("Trip Task Breakdown -> Total:", taskStops.length, "Current:", currentTask?.name, "Remaining:", remainingStops.length, "Completed:", completedStops.length);
 
   const handleStartTask = (stop: VRPStop) => {
     if (stop.type === "depot") return;
+    if(!isTripStartedCheck){
+      showAlert({
+        title: t.dashboard.noTripStarted,
+        message: t.dashboard.startTripBeforeWorkflow,
+        variant: "info",
+        buttons: [
+          {
+            text: t.dashboard.okay,
+            style: "primary",
+          },
+        ],
+      });
+      return ;
+    }
+
     setMiniWindowSuppressed(true);
     setTimeout(() => {
       setMiniWindowSuppressed(false);
@@ -144,6 +163,7 @@ export default function TasksScreen() {
         />
       }
     >
+      <AlertComponent/>
       {/* ROUTE STATS CARD FROM FIGMA */}
       {activeTrip && (
         <View

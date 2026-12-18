@@ -269,17 +269,43 @@ export default function PickupWorkflowScreen({
     [currentService.items, selectedCatalogItemId, selectedCatalogItemOverride],
   );
 
+  // const handleSelectCustomerItem = (item: any) => {
+  //   const targetId =
+  //     typeof item.itemId === "object" ? item.itemId?._id : item.itemId;
+
+  //   const foundCatalogItem =
+  //     currentService.items.find(
+  //       (ci) =>
+  //         (targetId && ci._id === targetId) ||
+  //         ci.label?.toLowerCase().trim() === item.label?.toLowerCase().trim(),
+  //     ) || null;
+
+  //   const catalogItem: CatalogItem = foundCatalogItem || {
+  //     _id: targetId || `cust_${Date.now()}`,
+  //     label: item.label || "Customer Item",
+  //     price: item.price || item.itemId?.price || 0,
+  //     unit: item.unit || "pc",
+  //     type: item.type || selectedService,
+  //     sku: item.sku || item.itemId?.sku || "",
+  //   };
+
+  //   setSelectedCatalogItemOverride(catalogItem);
+  //   setSelectedCatalogItemId(catalogItem._id);
+  //   setDraftPhotos([]);
+  //   setCameraModalVisible(true);
+  // };
+
   const handleSelectCustomerItem = (item: any) => {
     const targetId =
       typeof item.itemId === "object" ? item.itemId?._id : item.itemId;
-
+  
     const foundCatalogItem =
       currentService.items.find(
         (ci) =>
           (targetId && ci._id === targetId) ||
           ci.label?.toLowerCase().trim() === item.label?.toLowerCase().trim(),
       ) || null;
-
+  
     const catalogItem: CatalogItem = foundCatalogItem || {
       _id: targetId || `cust_${Date.now()}`,
       label: item.label || "Customer Item",
@@ -288,10 +314,13 @@ export default function PickupWorkflowScreen({
       type: item.type || selectedService,
       sku: item.sku || item.itemId?.sku || "",
     };
-
+  
     setSelectedCatalogItemOverride(catalogItem);
     setSelectedCatalogItemId(catalogItem._id);
+    setPendingCameraItem(catalogItem);
+  
     setDraftPhotos([]);
+    setCameraReviewVisible(false);
     setCameraModalVisible(true);
   };
 
@@ -968,16 +997,17 @@ export default function PickupWorkflowScreen({
     setPhotoPreviewUri(null);
   };
 
+
   const takePhoto = async () => {
     if (!cameraRef.current) return;
-
+  
     try {
       setIsCompressingPhoto(true);
-
+  
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.6,
       });
-
+  
       const manipulated = await ImageManipulator.manipulateAsync(
         photo.uri,
         [{ resize: { width: 540 } }],
@@ -986,15 +1016,16 @@ export default function PickupWorkflowScreen({
           format: SaveFormat.JPEG,
         },
       );
-
+  
+      // Store photos temporarily until the rider confirms.
       setDraftPhotos((prev) => [...prev, manipulated.uri]);
     } catch (error) {
       console.error("Photo capture failed", error);
-
+  
       showAlert({
-        title: pw.alerts.permissionRequired,
-        message: pw.alerts.cameraPermission,
-        variant: "warning",
+        title: pw.alerts.error,
+        message: pw.alerts.uploadFailed,
+        variant: "error",
       });
     } finally {
       setIsCompressingPhoto(false);
