@@ -81,7 +81,9 @@
         {
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#1E3A8A",
-          "sounds": ["default"]
+          "sounds": [
+            "default"
+          ]
         }
       ],
       "@react-native-community/datetimepicker",
@@ -95,8 +97,9 @@
       "router": {},
       "enableGoogleRoutes": false,
       "eas": {
-        "projectId": "264d0f98-750d-43dd-9422-40555634dd6f"
+        "projectId": "d1e46777-9649-4b09-b7ea-bc91c46d5a77"
       }
-    }
+    },
+    "owner": "adityagxi"
   }
 }

@@ -6,11 +6,13 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+
 import { useTheme } from "../../context/ThemeContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export type HelpIssue = {
   id: string;
@@ -35,10 +37,18 @@ export default function HelpIssueScreen({
   issues,
 }: Props) {
   const { theme } = useTheme();
+  const { language } = useTranslation();
+
+  const isHindi = language === "hi";
+
   const [selectedIssue, setSelectedIssue] = useState<HelpIssue | null>(null);
 
+  const { showAlert, AlertComponent } = useInAppAlert();
+
+  // Create styles using the current theme.
   const styles = createStyles(theme);
 
+  // Navigate back to the issue list or previous screen.
   const handleBack = () => {
     if (selectedIssue) {
       setSelectedIssue(null);
@@ -47,18 +57,27 @@ export default function HelpIssueScreen({
     }
   };
 
+  // Show the localized contact support alert.
   const handleContactSupport = () => {
-    Alert.alert(
-      "Contact Support",
-      "Please return to the Help Desk and use the Call Support or Email Support options to contact our team.",
-      [
-        { text: "Cancel", style: "cancel" },
+    showAlert({
+      title: isHindi ? "सपोर्ट से संपर्क करें" : "Contact Support",
+      message: isHindi
+        ? "हमारी टीम से संपर्क करने के लिए कृपया Help Desk पर वापस जाएं और Call Support या Email Support विकल्प का उपयोग करें।"
+        : "Please return to the Help Desk and use the Call Support or Email Support options to contact our team.",
+      variant: "info",
+      buttons: [
         {
-          text: "Open Help Desk",
-          onPress: () => router.replace("/(rider)/(tabs)/help" as any),
+          text: isHindi ? "रद्द करें" : "Cancel",
+          style: "cancel",
         },
-      ]
-    );
+        {
+          text: isHindi ? "Help Desk खोलें" : "Open Help Desk",
+          style: "primary",
+          onPress: () =>
+            router.replace("/(rider)/(tabs)/Help/" as any),
+        },
+      ],
+    });
   };
 
   return (
@@ -74,20 +93,19 @@ export default function HelpIssueScreen({
             onPress={handleBack}
             activeOpacity={0.7}
           >
-            <Ionicons
-              name="arrow-back"
-              size={22}
-              color={theme.text}
-            />
+            <Ionicons name="arrow-back" size={22} color={theme.text} />
           </TouchableOpacity>
 
           <View style={styles.headerText}>
             <Text style={styles.heading}>
               {selectedIssue ? selectedIssue.title : title}
             </Text>
+
             <Text style={styles.subHeading}>
               {selectedIssue
-                ? "Follow the steps below to resolve your issue."
+                ? isHindi
+                  ? "अपनी समस्या का समाधान करने के लिए नीचे दिए गए स्टेप्स को फॉलो करें।"
+                  : "Follow the steps below to resolve your issue."
                 : subtitle}
             </Text>
           </View>
@@ -102,10 +120,13 @@ export default function HelpIssueScreen({
 
             <View style={styles.bannerContent}>
               <Text style={styles.bannerTitle}>
-                How can we help?
+                {isHindi ? "हम आपकी कैसे मदद कर सकते हैं?" : "How can we help?"}
               </Text>
+
               <Text style={styles.bannerSubtitle}>
-                Select an issue below to find possible solutions.
+                {isHindi
+                  ? "समाधान जानने के लिए नीचे दी गई समस्या चुनें।"
+                  : "Select an issue below to find possible solutions."}
               </Text>
             </View>
           </View>
@@ -115,7 +136,7 @@ export default function HelpIssueScreen({
         {!selectedIssue ? (
           <View style={styles.issueContainer}>
             <Text style={styles.sectionTitle}>
-              Select Your Issue
+              {isHindi ? "अपनी समस्या चुनें" : "Select Your Issue"}
             </Text>
 
             {issues.map((issue, index) => (
@@ -137,9 +158,8 @@ export default function HelpIssueScreen({
                 </View>
 
                 <View style={styles.issueInfo}>
-                  <Text style={styles.issueTitle}>
-                    {issue.title}
-                  </Text>
+                  <Text style={styles.issueTitle}>{issue.title}</Text>
+
                   <Text style={styles.issueDescription}>
                     {issue.description}
                   </Text>
@@ -184,7 +204,7 @@ export default function HelpIssueScreen({
                   size={18}
                   color="#D97706"
                 />{" "}
-                Possible Causes
+                {isHindi ? "संभावित कारण" : "Possible Causes"}
               </Text>
 
               {selectedIssue.causes.map((cause, index) => (
@@ -203,7 +223,7 @@ export default function HelpIssueScreen({
                   size={18}
                   color="#16A34A"
                 />{" "}
-                How to Resolve
+                {isHindi ? "समस्या का समाधान कैसे करें" : "How to Resolve"}
               </Text>
 
               {selectedIssue.steps.map((step, index) => (
@@ -230,11 +250,13 @@ export default function HelpIssueScreen({
           />
 
           <Text style={styles.supportTitle}>
-            Still facing the issue?
+            {isHindi ? "अभी भी समस्या आ रही है?" : "Still facing the issue?"}
           </Text>
 
           <Text style={styles.supportDescription}>
-            Contact our support team if these steps do not solve your problem.
+            {isHindi
+              ? "अगर इन स्टेप्स से आपकी समस्या हल नहीं होती है, तो हमारी सपोर्ट टीम से संपर्क करें।"
+              : "Contact our support team if these steps do not solve your problem."}
           </Text>
 
           <TouchableOpacity
@@ -247,16 +269,21 @@ export default function HelpIssueScreen({
               size={18}
               color="#FFFFFF"
             />
+
             <Text style={styles.supportButtonText}>
-              Contact Support
+              {isHindi ? "सपोर्ट से संपर्क करें" : "Contact Support"}
             </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* CUSTOM ALERT */}
+      <AlertComponent />
     </View>
   );
 }
 
+// Styles for the Help Issue screen.
 const createStyles = (theme: any) =>
   StyleSheet.create({
     container: {

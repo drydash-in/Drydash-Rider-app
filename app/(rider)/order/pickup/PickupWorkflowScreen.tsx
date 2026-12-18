@@ -463,10 +463,11 @@ export default function PickupWorkflowScreen({
 
         if (status !== "granted") {
           if (!locationChecked) {
-            Alert.alert(
-              pw.alerts.locationNeeded,
-              pw.alerts.enableLocation,
-            );
+            showAlert({
+              title : pw.alerts.locationNeeded,
+              message:  pw.alerts.enableLocation,
+              variant: "warning"
+            });
           }
           return;
         }
@@ -494,10 +495,11 @@ export default function PickupWorkflowScreen({
         console.log("Location preload failed", error);
 
         if (!locationChecked) {
-          Alert.alert(
-            pw.alerts.locationUnavailable,
-            pw.alerts.locationFetchFailed,
-          );
+          showAlert({
+           title: pw.alerts.locationUnavailable,
+           message:pw.alerts.locationFetchFailed,
+          variant:"warning",
+          });
         }
       } finally {
         setLocationChecked(true);
@@ -598,16 +600,24 @@ export default function PickupWorkflowScreen({
         );
       }
 
-      Alert.alert(
-        pw.alerts.success,
-        json?.message || pw.alerts.rescheduled,
-        [{ text: "OK", onPress: () => router.back() }],
-      );
+      showAlert({
+        title: pw.alerts.success,
+        message: json?.message || pw.alerts.rescheduled,
+        variant: "success",
+        buttons: [
+          {
+            text: pw.alerts.confirm,
+            style: "primary",
+            onPress: () => router.back(),
+          },
+        ],
+      });
     } catch (error: any) {
-      Alert.alert(
-        pw.alerts.error,
-        error?.message || pw.alerts.failedToReschedule,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: error?.message || pw.alerts.failedToReschedule,
+        variant: "error",
+      });
     } finally {
       setRescheduleSubmitting(false);
       setShowDatePicker(false);
@@ -627,10 +637,11 @@ export default function PickupWorkflowScreen({
       const permission = await Audio.requestPermissionsAsync();
 
       if (permission.status !== "granted") {
-        Alert.alert(
-          pw.alerts.permissionRequired,
-          pw.alerts.microphonePermission,
-        );
+        showAlert({
+          title: pw.alerts.permissionRequired,
+          message: pw.alerts.microphonePermission,
+          variant: "warning",
+        });
         return;
       }
 
@@ -649,11 +660,11 @@ export default function PickupWorkflowScreen({
       setCancelIsRecording(true);
     } catch (error) {
       console.error("Recording start error:", error);
-
-      Alert.alert(
-        pw.alerts.recordingFailed,
-        pw.alerts.couldNotStartRecording,
-      );
+      showAlert({
+        title: pw.alerts.recordingFailed,
+        message: pw.alerts.couldNotStartRecording,
+        variant: "error",
+      });
     }
   }
 
@@ -671,10 +682,11 @@ export default function PickupWorkflowScreen({
     } catch (error) {
       console.error("Stop recording error:", error);
 
-      Alert.alert(
-        pw.alerts.error,
-        pw.alerts.stopRecordingFailed,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: pw.alerts.stopRecordingFailed,
+        variant: "error",
+      });
     } finally {
       setCancelRecording(null);
     }
@@ -730,10 +742,11 @@ export default function PickupWorkflowScreen({
     } catch (error) {
       console.error("Playback error:", error);
 
-      Alert.alert(
-        pw.alerts.playbackError,
-        pw.alerts.unablePlayback,
-      );
+      showAlert({
+        title: pw.alerts.playbackError,
+        message: pw.alerts.unablePlayback,
+        variant: "error",
+      });
 
       setCancelIsPlaying(false);
     }
@@ -773,18 +786,20 @@ export default function PickupWorkflowScreen({
     voiceUri: string | null,
   ) => {
     if (!orderId) {
-      Alert.alert(
-        pw.alerts.error,
-        pw.alerts.missingOrderId,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: pw.alerts.missingOrderId,
+        variant: "error",
+      });
       return;
     }
 
     if (!user?.name || !user?.role) {
-      Alert.alert(
-        pw.alerts.error,
-        pw.alerts.userInfoMissing,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: pw.alerts.userInfoMissing,
+        variant: "error",
+      });
       return;
     }
 
@@ -842,10 +857,12 @@ export default function PickupWorkflowScreen({
         );
       }
 
-      Alert.alert(
-        pw.alerts.success,
-        json?.message || pw.alerts.pickupCancelled,
-      );
+    
+      showAlert({
+        title: pw.alerts.success,
+        message: json?.message || pw.alerts.pickupCancelled,
+        variant: "success",
+      });
 
       setCancelModalVisible(false);
       setCancelNote("");
@@ -873,15 +890,17 @@ export default function PickupWorkflowScreen({
       router.back();
     } catch (err: any) {
       if (err.name === "AbortError") {
-        Alert.alert(
-          pw.alerts.error,
-          pw.alerts.requestTimeout,
-        );
+        showAlert({
+          title: pw.alerts.error,
+          message: pw.alerts.requestTimeout,
+          variant: "error",
+        });
       } else {
-        Alert.alert(
-          pw.alerts.error,
-          err?.message || pw.alerts.failedToCancel,
-        );
+        showAlert({
+          title: pw.alerts.error,
+          message: err?.message || pw.alerts.failedToCancel,
+          variant: "error",
+        });
       }
     } finally {
       setCancelSubmitting(false);
@@ -893,10 +912,11 @@ export default function PickupWorkflowScreen({
       const permission = await requestCameraPermission();
 
       if (!permission.granted) {
-        Alert.alert(
-          pw.alerts.permissionRequired,
-          pw.alerts.cameraPermission,
-        );
+        showAlert({
+          title: pw.alerts.permissionRequired,
+          message: pw.alerts.cameraPermission,
+          variant: "warning",
+        });
         setPendingCameraItem(null);
         return;
       }
@@ -971,10 +991,11 @@ export default function PickupWorkflowScreen({
     } catch (error) {
       console.error("Photo capture failed", error);
 
-      Alert.alert(
-        pw.alerts.error,
-        pw.alerts.captureFailed,
-      );
+      showAlert({
+        title: pw.alerts.permissionRequired,
+        message: pw.alerts.cameraPermission,
+        variant: "warning",
+      });
     } finally {
       setIsCompressingPhoto(false);
     }
@@ -1008,10 +1029,11 @@ export default function PickupWorkflowScreen({
       setAudioUri(null);
       setAudioDuration(null);
     } catch (error) {
-      Alert.alert(
-        pw.alerts.error,
-        pw.alerts.couldNotStartRecording,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: pw.alerts.couldNotStartRecording,
+        variant: "error",
+      });
 
       console.error(error);
     }
@@ -1046,10 +1068,11 @@ export default function PickupWorkflowScreen({
 
       await tempSound.unloadAsync();
     } catch (error) {
-      Alert.alert(
-        pw.alerts.error,
-        pw.alerts.couldNotFinishRecording,
-      );
+      showAlert({
+        title: pw.alerts.error,
+        message: pw.alerts.couldNotFinishRecording,
+        variant: "error",
+      });
 
       console.error(error);
     }
@@ -1096,10 +1119,11 @@ export default function PickupWorkflowScreen({
     } catch (error) {
       console.error(error);
 
-      Alert.alert(
-        pw.alerts.playbackError,
-        pw.alerts.unablePlayVoice,
-      );
+      showAlert({
+        title: pw.alerts.playbackError,
+        message: pw.alerts.unablePlayVoice,
+        variant: "error",
+      });
     }
   };
 
@@ -1157,7 +1181,11 @@ export default function PickupWorkflowScreen({
 
   const addDraftAsCapturedItem = async () => {
     if (!selectedCatalogItem) {
-      Alert.alert(pw.alerts.selectItem, pw.alerts.chooseItem);
+      showAlert({
+        title: pw.alerts.selectItem,
+        message: pw.alerts.chooseItem,
+        variant: "warning",
+      });
       return;
     }
 
@@ -1192,169 +1220,6 @@ export default function PickupWorkflowScreen({
       xhr.send(null);
     });
 
-
-  // const submitPickup = async () => {
-  //   Alert.alert(
-  //     pw.alerts.noItems,
-  //     pw.alerts.captureOneItem,
-  //   );
-  
-  //   if (!capturedItems.length) {
-  //     Alert.alert(
-  //       pw.alerts.noItems,
-  //       pw.alerts.captureOneItem,
-  //     );
-  //     return;
-  //   }
-
-  //   if (!locationCoords) {
-  //     Alert.alert(
-  //       pw.alerts.locationNotReady,
-  //       pw.alerts.locationStillUnavailable,
-  //     );
-  //     return;
-  //   }
-
-  //   if (user?._id) {
-  //     const isTripStarted = await checkIsTripStartedToday(user._id);
-
-  //     if (!isTripStarted) {
-  //       Alert.alert(
-  //         pw.alerts.tripNotStarted,
-  //         pw.alerts.startTripFirst,
-  //         [
-  //           {
-  //             text: pw.cancel,
-  //             style: "cancel",
-  //           },
-  //           {
-  //             text: pw.alerts.startTripNow,
-  //             onPress: () =>
-  //               router.push("/(rider)/(tabs)/dashboard"),
-  //           },
-  //         ],
-  //       );
-
-  //       return;
-  //     }
-  //   }
-
-  //   setSubmitting(true);
-
-  //   const form = new FormData();
-
-  //   form.append(
-  //     "items",
-  //     JSON.stringify(
-  //       capturedItems.map((item) => ({
-  //         itemId: item.itemId,
-  //         quantity: 1,
-  //         scopeKey: item.scopeKey,
-  //       })),
-  //     ),
-  //   );
-
-  //   form.append("location", JSON.stringify(locationCoords));
-
-  //   const isWeb = Platform.OS === "web";
-
-  //   for (const item of capturedItems) {
-  //     for (const photoUri of item.photos) {
-  //       const filename =
-  //         photoUri.split("/").pop() || `${item.scopeKey}.jpg`;
-
-  //       try {
-  //         if (isWeb) {
-  //           const blob = await uriToBlob(photoUri);
-
-  //           form.append(
-  //             `itemImages[${item.scopeKey}]`,
-  //             blob as any,
-  //             filename,
-  //           );
-  //         } else {
-  //           form.append(
-  //             `itemImages[${item.scopeKey}]`,
-  //             {
-  //               uri: photoUri,
-  //               name: filename,
-  //               type: "image/jpeg",
-  //             } as any,
-  //           );
-  //         }
-  //       } catch (error) {
-  //         console.error("Failed to attach image", error);
-  //       }
-  //     }
-  //   }
-
-  //   if (audioUri) {
-  //     const audioName = audioUri.split("/").pop() || "voice.m4a";
-
-  //     try {
-  //       if (isWeb) {
-  //         const blob = await uriToBlob(audioUri);
-
-  //         form.append("voice", blob as any, audioName);
-  //       } else {
-  //         form.append(
-  //           "voice",
-  //           {
-  //             uri: audioUri,
-  //             name: audioName,
-  //             type: "audio/m4a",
-  //           } as any,
-  //         );
-  //       }
-  //     } catch (error) {
-  //       console.error("Failed to attach voice", error);
-  //     }
-  //   }
-
-  //   try {
-  //     const res = await fetch(
-  //       `${API_URL}/rider/uploadFiles/${orderId}`,
-  //       {
-  //         method: "POST",
-  //         headers: {
-  //           Accept: "application/json",
-  //           "x-client-type": "mobile",
-  //         },
-  //         body: form,
-  //       },
-  //     );
-
-  //     const json = await res.json().catch(() => null);
-
-  //     if (!res.ok) {
-  //       throw new Error(
-  //         json?.message || `${pw.alerts.uploadFailed} (${res.status})`,
-  //       );
-  //     }
-
-  //     Alert.alert(
-  //       pw.alerts.success,
-  //       json?.message || pw.alerts.pickupCompleted,
-  //       [
-  //         {
-  //           text: "OK",
-  //           onPress: () =>
-  //             router.replace({
-  //               pathname: "/(rider)/(tabs)/tasks",
-  //               params: { completedOrderId: orderId },
-  //             }),
-  //         },
-  //       ],
-  //     );
-  //   } catch (error: any) {
-  //     Alert.alert(
-  //       pw.alerts.error,
-  //       error?.message || pw.alerts.uploadFailed,
-  //     );
-  //   } finally {
-  //     setSubmitting(false);
-  //   }
-  // };
 
 
   const submitPickup = async () => {
