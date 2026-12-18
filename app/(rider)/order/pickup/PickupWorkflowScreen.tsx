@@ -2,6 +2,8 @@
 
 import UniversalLoader from "@/components/Loader/UniversalLoader";
 import ConfirmModal from "@/components/Modals/ConfirmModal";
+import Msg91CallModal from "@/components/Modals/Msg91CallModal";
+import { RiderCallTarget } from "@/services/api/callService";
 import { useAuth } from "@/context/useAuth";
 import { openMapsNavigation } from "@/utils/navigationHelper";
 import { setMiniWindowSuppressed } from "@/services/OverlayManager";
@@ -198,6 +200,7 @@ export default function PickupWorkflowScreen({
   const [scopeCounter, setScopeCounter] = useState(0);
 
   const { user } = useAuth();
+  const [callTarget, setCallTarget] = useState<RiderCallTarget | null>(null);
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
   const [cancelNote, setCancelNote] = useState("");
   const [cancelRecording, setCancelRecording] =
@@ -471,8 +474,13 @@ export default function PickupWorkflowScreen({
   };
 
   const handleCall = () => {
-    if (!pickup?.Contact) return;
-    Linking.openURL(`tel:${pickup.Contact}`);
+    if (!pickup?.Contact && !orderId) return;
+    setCallTarget({
+      taskType: "pickup",
+      pickupId: (pickup as any)?._id || orderId || null,
+      customerName: pickup?.Name || "Customer",
+      customerPhone: pickup?.Contact || "",
+    });
   };
 
   const handleWhatsApp = () => {
@@ -2188,6 +2196,12 @@ export default function PickupWorkflowScreen({
           </View>
         </Modal>
       )}
+
+      <Msg91CallModal
+        visible={Boolean(callTarget)}
+        onClose={() => setCallTarget(null)}
+        target={callTarget}
+      />
     </View>
   );
 }

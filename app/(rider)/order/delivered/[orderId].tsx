@@ -2,6 +2,8 @@
 import CaptureImageModal from "@/components/Modals/CaptureImageModal";
 import ConfirmModal from "@/components/Modals/ConfirmModal";
 import FollowupPickupModal from "@/components/Modals/FollowupPickupModal";
+import Msg91CallModal from "@/components/Modals/Msg91CallModal";
+import { RiderCallTarget } from "@/services/api/callService";
 import { useAuth } from "@/context/useAuth";
 import {
   API_AUTH_URL,
@@ -172,6 +174,7 @@ export default function DeliveredOrderDetails() {
 
   const [galleryVisible, setGalleryVisible] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [callTarget, setCallTarget] = useState<RiderCallTarget | null>(null);
 
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
@@ -1010,8 +1013,14 @@ export default function DeliveredOrderDetails() {
   const phoneNumber = order?.contactNo;
 
   const handleCall = () => {
-    if (!phoneNumber) return;
-    Linking.openURL(`tel:${phoneNumber}`);
+    if (!phoneNumber && !order?._id && !orderId) return;
+    setCallTarget({
+      taskType: "delivery",
+      orderId: order?._id || orderId || null,
+      orderCode: order?.order_id || null,
+      customerName: order?.customerName || "Customer",
+      customerPhone: phoneNumber || "",
+    });
   };
 
   const handleWhatsApp = () => {
@@ -1639,6 +1648,12 @@ export default function DeliveredOrderDetails() {
           }
         }}
         onCancel={() => setRescheduleConfirmVisible(false)}
+      />
+
+      <Msg91CallModal
+        visible={Boolean(callTarget)}
+        onClose={() => setCallTarget(null)}
+        target={callTarget}
       />
     </ScrollView>
   );

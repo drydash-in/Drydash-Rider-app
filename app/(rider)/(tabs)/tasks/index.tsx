@@ -2,13 +2,15 @@
 import { useAuth } from "@/context/useAuth";
 import { useRiderData } from "@/context/RiderDataContext";
 import { VRPStop } from "@/services/api/vrpTripService";
+import Msg91CallModal from "@/components/Modals/Msg91CallModal";
+import { RiderCallTarget } from "@/services/api/callService";
 import { openMapsNavigation } from "@/utils/navigationHelper";
 import { setMiniWindowSuppressed } from "@/services/OverlayManager";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Linking,
+  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -29,6 +31,7 @@ export default function TasksScreen() {
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [showAllRemaining, setShowAllRemaining] = useState<boolean>(false);
+  const [callTarget, setCallTarget] = useState<RiderCallTarget | null>(null);
 
   const fetchTrip = useCallback(async () => {
     if (user?._id) {
@@ -107,12 +110,25 @@ export default function TasksScreen() {
     }
   };
 
-  const handleCall = (phone?: string) => {
-    if (phone) {
-      Linking.openURL(`tel:${phone}`);
-    } else {
-      Linking.openURL("tel:100");
+  const handleCall = (stop: VRPStop) => {
+    const stopId = stop.id || (stop as any)._id || null;
+    const phone =
+      stop.contact || stop.raw?.Contact || stop.raw?.contactNo || "";
+    if (!phone && !stopId) {
+      Alert.alert(
+        "Unavailable",
+        "Customer contact details are missing for this task."
+      );
+      return;
     }
+    setCallTarget({
+      taskType: stop.type === "pickup" ? "pickup" : "delivery",
+      pickupId: stop.type === "pickup" ? stopId : null,
+      orderId: stop.type === "delivery" ? stopId : null,
+      orderCode: stop.raw?.order_id || null,
+      customerName: stop.name || "Customer",
+      customerPhone: phone,
+    });
   };
 
   return (
@@ -238,7 +254,7 @@ export default function TasksScreen() {
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   style={[styles.callBtn, { borderColor: theme.border }]}
-                  onPress={() => handleCall(currentTask.contact)}
+                  onPress={() => handleCall(currentTask)}
                 >
                   <Ionicons name="call-outline" size={18} color={theme.primary} />
                 </TouchableOpacity>
@@ -511,6 +527,12 @@ export default function TasksScreen() {
           </TouchableOpacity>
         </View>
       )}
+
+      <Msg91CallModal
+        visible={Boolean(callTarget)}
+        onClose={() => setCallTarget(null)}
+        target={callTarget}
+      />
     </ScrollView>
   );
 }
