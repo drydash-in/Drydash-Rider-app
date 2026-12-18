@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import moment from "moment";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/useAuth";
+import { useTranslation } from "@/hooks/useTranslation";
 import { socket } from "@/services/socket";
 import {
   CallStatus,
@@ -34,64 +35,16 @@ import {
 
 const RIDER_CALL_PHONE_KEY = "DRYDASH_RIDER_CALL_PHONE";
 
-const STATUS_META: Record<
-  CallStatus,
-  { label: string; bg: string; fg: string; hint: string }
-> = {
-  initiated: {
-    label: "Initiating Call",
-    bg: "#DBEAFE",
-    fg: "#1D4ED8",
-    hint: "Sending request to MSG91...",
-  },
-  queued: {
-    label: "Dialing Your Phone",
-    bg: "#FEF3C7",
-    fg: "#B45309",
-    hint: "MSG91 is calling your phone now. Pick up the incoming call to connect with the customer.",
-  },
-  ringing: {
-    label: "Ringing",
-    bg: "#FEF3C7",
-    fg: "#B45309",
-    hint: "Phone is ringing. Stay on the line to bridge with the customer.",
-  },
-  in_progress: {
-    label: "Connected",
-    bg: "#DCFCE7",
-    fg: "#15803D",
-    hint: "You are connected with the customer via MSG91.",
-  },
-  completed: {
-    label: "Completed",
-    bg: "#DCFCE7",
-    fg: "#15803D",
-    hint: "Call ended and logged.",
-  },
-  busy: {
-    label: "Busy",
-    bg: "#FEF3C7",
-    fg: "#B45309",
-    hint: "Line was busy. Tap Call Again to retry.",
-  },
-  no_answer: {
-    label: "No Answer",
-    bg: "#FEF3C7",
-    fg: "#B45309",
-    hint: "Call was not answered. You can try again.",
-  },
-  failed: {
-    label: "Failed",
-    bg: "#FEE2E2",
-    fg: "#B91C1C",
-    hint: "MSG91 could not connect the call.",
-  },
-  cancelled: {
-    label: "Cancelled",
-    bg: "#F1F5F9",
-    fg: "#475569",
-    hint: "Call was cancelled.",
-  },
+const STATUS_COLORS: Record<CallStatus, { bg: string; fg: string }> = {
+  initiated: { bg: "#DBEAFE", fg: "#1D4ED8" },
+  queued: { bg: "#FEF3C7", fg: "#B45309" },
+  ringing: { bg: "#FEF3C7", fg: "#B45309" },
+  in_progress: { bg: "#DCFCE7", fg: "#15803D" },
+  completed: { bg: "#DCFCE7", fg: "#15803D" },
+  busy: { bg: "#FEF3C7", fg: "#B45309" },
+  no_answer: { bg: "#FEF3C7", fg: "#B45309" },
+  failed: { bg: "#FEE2E2", fg: "#B91C1C" },
+  cancelled: { bg: "#F1F5F9", fg: "#475569" },
 };
 
 interface Msg91CallModalProps {
@@ -107,6 +60,8 @@ export default function Msg91CallModal({
 }: Msg91CallModalProps) {
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
+  const { t } = useTranslation();
+  const c = t.msg91Call;
 
   const [riderPhone, setRiderPhone] = useState("");
   const [editingPhone, setEditingPhone] = useState(false);
@@ -119,6 +74,23 @@ export default function Msg91CallModal({
 
   const hasAutoTriggeredRef = useRef(false);
 
+  const getStatusMeta = useCallback(
+    (status: CallStatus) => {
+      const colors = STATUS_COLORS[status] || {
+        bg: "#F1F5F9",
+        fg: "#334155",
+      };
+      const localized = c.statuses[status];
+      return {
+        label: localized?.label || status,
+        hint: localized?.hint || c.processingCall,
+        bg: colors.bg,
+        fg: colors.fg,
+      };
+    },
+    [c]
+  );
+
   const triggerMsg91Call = useCallback(
     async (phoneOverride?: string) => {
       if (!target) return;
@@ -128,9 +100,7 @@ export default function Msg91CallModal({
 
       if (!cleanRider || cleanRider.length !== 10) {
         setEditingPhone(true);
-        setErrorMsg(
-          "Enter your valid 10-digit mobile number so MSG91 can call you first."
-        );
+        setErrorMsg(c.invalidRiderPhoneError);
         return;
       }
 
@@ -145,7 +115,7 @@ export default function Msg91CallModal({
           pickupId: target.pickupId || null,
           orderId: target.orderId || null,
           orderCode: target.orderCode || null,
-          customerName: target.customerName || "Customer",
+          customerName: target.customerName || c.customerFallback,
           customerPhone: target.customerPhone || "",
           riderId: user?._id || null,
           riderEmail: user?.email || "",
@@ -158,27 +128,23 @@ export default function Msg91CallModal({
           setActiveCall(res.call);
           setHistory((prev) => [
             res.call!,
-            ...prev.filter((c) => c.callId !== res.call!.callId),
+            ...prev.filter((item) => item.callId !== res.call!.callId),
           ]);
         }
         if (!res?.success) {
-          setErrorMsg(res?.message || "Could not start MSG91 call.");
+          setErrorMsg(res?.message || c.couldNotStartError);
         }
       } catch (err: any) {
         const data = err?.response?.data;
         if (data?.call) {
           setActiveCall(data.call);
         }
-        setErrorMsg(
-          data?.message ||
-            err?.message ||
-            "Failed to initiate MSG91 call. Please try again."
-        );
+        setErrorMsg(data?.message || err?.message || c.failedInitiateError);
       } finally {
         setSubmitting(false);
       }
     },
-    [target, riderPhone, user?._id, user?.email, user?.name, user?.phone]
+    [target, riderPhone, user?._id, user?.email, user?.name, user?.phone, c]
   );
 
   // Hydrate config, saved phone, and call history when modal opens
@@ -218,9 +184,9 @@ export default function Msg91CallModal({
         if (histRes?.calls) setHistory(histRes.calls);
 
         if (cfgRes && !cfgRes.configured) {
-          setErrorMsg(
-            `MSG91 Voice is not configured on backend (${(cfgRes.missingEnv || []).join(", ") || "missing config"}).`
-          );
+          const details =
+            (cfgRes.missingEnv || []).join(", ") || "missing config";
+          setErrorMsg(c.missingConfigError.replace("{details}", details));
           return;
         }
 
@@ -261,14 +227,14 @@ export default function Msg91CallModal({
         };
       });
       setHistory((prev) =>
-        prev.map((c) =>
-          c.callId === payload.callId
+        prev.map((item) =>
+          item.callId === payload.callId
             ? {
-                ...c,
-                status: payload.status || c.status,
-                msg91: { ...(c.msg91 || {}), ...(payload.msg91 || {}) },
+                ...item,
+                status: payload.status || item.status,
+                msg91: { ...(item.msg91 || {}), ...(payload.msg91 || {}) },
               }
-            : c
+            : item
         )
       );
     };
@@ -295,7 +261,7 @@ export default function Msg91CallModal({
           if (TERMINAL_CALL_STATUSES.includes(res.call.status)) {
             setHistory((prev) => [
               res.call,
-              ...prev.filter((c) => c.callId !== res.call.callId),
+              ...prev.filter((item) => item.callId !== res.call.callId),
             ]);
           }
         }
@@ -314,24 +280,25 @@ export default function Msg91CallModal({
     (Boolean(activeCall) &&
       !TERMINAL_CALL_STATUSES.includes(activeCall!.status));
 
-  const statusMeta = activeCall
-    ? STATUS_META[activeCall.status] || {
-        label: activeCall.status,
-        bg: "#F1F5F9",
-        fg: "#334155",
-        hint: "Processing call...",
-      }
-    : null;
+  const statusMeta = activeCall ? getStatusMeta(activeCall.status) : null;
 
   const maskedCustomerDisplay = (() => {
     const clean = normalizeTenDigitPhone(target.customerPhone);
-    if (!clean || clean.length < 4) return "Protected via MSG91";
+    if (!clean || clean.length < 4) return c.protectedViaMsg91;
     return `+91 ••••••${clean.slice(-4)}`;
   })();
 
-  const callerIdDisplay = formatCallerIdDisplay(
-    activeCall?.callerId || callConfig?.callerId
-  );
+  const rawCallerId = activeCall?.callerId || callConfig?.callerId;
+  const callerIdDisplay = rawCallerId
+    ? formatCallerIdDisplay(rawCallerId)
+    : c.defaultCallerName;
+
+  const taskSubtitle =
+    target.taskType === "pickup"
+      ? c.pickupTask
+      : target.taskType === "delivery"
+      ? c.deliveryTask
+      : c.customerTask;
 
   const handleDirectFallback = () => {
     const raw = target.customerPhone;
@@ -376,14 +343,10 @@ export default function Msg91CallModal({
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.headerTitle, { color: theme.text }]}>
-                  MSG91 Masked Call
+                  {c.title}
                 </Text>
                 <Text style={[styles.headerSub, { color: theme.subText }]}>
-                  {target.taskType === "pickup"
-                    ? "Pickup Task"
-                    : target.taskType === "delivery"
-                    ? "Delivery Task"
-                    : "Customer Task"}
+                  {taskSubtitle}
                   {target.orderCode ? ` • ${target.orderCode}` : ""}
                 </Text>
               </View>
@@ -415,10 +378,10 @@ export default function Msg91CallModal({
               <View style={styles.infoRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.infoLabel, { color: theme.subText }]}>
-                    CUSTOMER
+                    {c.customerLabel}
                   </Text>
                   <Text style={[styles.infoValue, { color: theme.text }]}>
-                    {target.customerName || "Customer"}
+                    {target.customerName || c.customerFallback}
                   </Text>
                   <Text style={[styles.infoMuted, { color: theme.subText }]}>
                     {maskedCustomerDisplay}
@@ -427,7 +390,7 @@ export default function Msg91CallModal({
 
                 <View style={{ alignItems: "flex-end" }}>
                   <Text style={[styles.infoLabel, { color: theme.subText }]}>
-                    MSG91 NUMBER
+                    {c.msg91NumberLabel}
                   </Text>
                   <Text style={[styles.callerIdText, { color: theme.primary }]}>
                     {callerIdDisplay}
@@ -448,7 +411,7 @@ export default function Msg91CallModal({
             >
               <View style={styles.riderHeaderRow}>
                 <Text style={[styles.infoLabel, { color: theme.subText }]}>
-                  YOUR RECEIVING PHONE
+                  {c.yourReceivingPhoneLabel}
                 </Text>
                 {!editingPhone && !submitting && (
                   <TouchableOpacity onPress={() => setEditingPhone(true)}>
@@ -459,7 +422,7 @@ export default function Msg91CallModal({
                         color: theme.primary,
                       }}
                     >
-                      Change
+                      {c.change}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -475,7 +438,7 @@ export default function Msg91CallModal({
                     onChangeText={(txt) =>
                       setRiderPhone(txt.replace(/\D/g, "").slice(0, 10))
                     }
-                    placeholder="10-digit mobile number"
+                    placeholder={c.phonePlaceholder}
                     placeholderTextColor={theme.subText}
                     keyboardType="phone-pad"
                     maxLength={10}
@@ -491,14 +454,12 @@ export default function Msg91CallModal({
                 </View>
               ) : (
                 <Text style={[styles.riderPhoneText, { color: theme.text }]}>
-                  {riderPhone ? `+91 ${riderPhone}` : "Not set"}
+                  {riderPhone ? `+91 ${riderPhone}` : c.notSet}
                 </Text>
               )}
 
               <Text style={[styles.howText, { color: theme.subText }]}>
-                MSG91 calls your phone first from {callerIdDisplay}. When you
-                answer, it connects you to the customer without sharing your
-                personal number.
+                {c.howItWorks.replace("{callerId}", callerIdDisplay)}
               </Text>
             </View>
 
@@ -520,10 +481,10 @@ export default function Msg91CallModal({
                     )}
                     <Text style={[styles.statusHeading, { color: theme.text }]}>
                       {configLoading
-                        ? "Checking MSG91..."
+                        ? c.checkingMsg91
                         : submitting
-                        ? "Connecting to MSG91..."
-                        : statusMeta?.label || "Call Status"}
+                        ? c.connectingMsg91
+                        : statusMeta?.label}
                     </Text>
                   </View>
 
@@ -549,7 +510,7 @@ export default function Msg91CallModal({
                 {!configLoading && (
                   <Text style={[styles.statusHint, { color: theme.subText }]}>
                     {submitting
-                      ? "Sending Click-to-Call request. Keep your phone ready to receive an incoming call."
+                      ? c.connectingHint
                       : activeCall?.msg91?.failureReason || statusMeta?.hint}
                   </Text>
                 )}
@@ -557,11 +518,12 @@ export default function Msg91CallModal({
                 {activeCall && (
                   <View style={styles.metaFooter}>
                     <Text style={[styles.metaChip, { color: theme.subText }]}>
-                      ID: {activeCall.callId}
+                      {c.callIdLabel} {activeCall.callId}
                     </Text>
                     {(activeCall.msg91?.durationSec || 0) > 0 && (
                       <Text style={[styles.metaChip, { color: theme.subText }]}>
-                        Duration: {activeCall.msg91?.durationSec}s
+                        {c.durationLabel} {activeCall.msg91?.durationSec}
+                        {c.durationUnit}
                       </Text>
                     )}
                   </View>
@@ -593,7 +555,7 @@ export default function Msg91CallModal({
                 >
                   <Ionicons name="call-outline" size={18} color="#FFFFFF" />
                   <Text style={styles.primaryBtnText}>
-                    {activeCall ? "Call Again via MSG91" : "Call via MSG91"}
+                    {activeCall ? c.callAgainViaMsg91 : c.callViaMsg91}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -602,7 +564,10 @@ export default function Msg91CallModal({
                 <TouchableOpacity
                   style={[
                     styles.secondaryBtn,
-                    { borderColor: theme.border, backgroundColor: theme.background },
+                    {
+                      borderColor: theme.border,
+                      backgroundColor: theme.background,
+                    },
                   ]}
                   onPress={handleDirectFallback}
                   activeOpacity={0.8}
@@ -612,8 +577,10 @@ export default function Msg91CallModal({
                     size={16}
                     color={theme.text}
                   />
-                  <Text style={[styles.secondaryBtnText, { color: theme.text }]}>
-                    Fallback: Direct Phone Call
+                  <Text
+                    style={[styles.secondaryBtnText, { color: theme.text }]}
+                  >
+                    {c.fallbackDirectCall}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -623,10 +590,10 @@ export default function Msg91CallModal({
             {history.length > 0 && (
               <View style={styles.historyWrap}>
                 <Text style={[styles.historyTitle, { color: theme.subText }]}>
-                  RECENT CALLS FOR THIS TASK
+                  {c.recentCallsTitle}
                 </Text>
                 {history.slice(0, 3).map((item) => {
-                  const meta = STATUS_META[item.status] || STATUS_META.initiated;
+                  const meta = getStatusMeta(item.status);
                   return (
                     <View
                       key={item.callId}
@@ -651,7 +618,7 @@ export default function Msg91CallModal({
                             ? moment(item.createdAt).format("DD MMM, hh:mm A")
                             : ""}
                           {(item.msg91?.durationSec || 0) > 0
-                            ? ` • ${item.msg91?.durationSec}s`
+                            ? ` • ${item.msg91?.durationSec}${c.durationUnit}`
                             : ""}
                         </Text>
                       </View>

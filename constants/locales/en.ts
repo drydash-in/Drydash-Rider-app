@@ -146,6 +146,12 @@ const en = {
       talkToTeam: "Talk to our team",
       emailSupport: "Email Support",
       sendEmail: "Send us an email",
+      loadingNumber: "Loading MSG91 number...",
+      helplineUnavailableTitle: "Support Number Unavailable",
+      helplineUnavailableMessage:
+        "Unable to fetch the MSG91 helpline number right now. Please check your internet connection or use Email Support.",
+      dialerUnavailableTitle: "Dialer Unavailable",
+      dialerUnavailableMessage: "Please dial {number} from your phone.",
       browseTopics: "Browse Help Topics",
       faqTitle: "Frequently Asked Questions",
       stillNeedHelp: "Still need help?",
@@ -510,6 +516,79 @@ const en = {
         may26: "May 26, 2026",
         todayTime: "Today, 02:45 PM",
         yesterdayTime: "Yesterday, 06:00 PM",
+      },
+    },
+    msg91Call: {
+      title: "MSG91 Masked Call",
+      pickupTask: "Pickup Task",
+      deliveryTask: "Delivery Task",
+      customerTask: "Customer Task",
+      customerLabel: "CUSTOMER",
+      customerFallback: "Customer",
+      protectedViaMsg91: "Protected via MSG91",
+      msg91NumberLabel: "MSG91 NUMBER",
+      defaultCallerName: "DryDash MSG91 Number",
+      yourReceivingPhoneLabel: "YOUR RECEIVING PHONE",
+      change: "Change",
+      notSet: "Not set",
+      phonePlaceholder: "10-digit mobile number",
+      howItWorks:
+        "MSG91 calls your phone first from {callerId}. When you answer, it connects you to the customer without sharing your personal number.",
+      checkingMsg91: "Checking MSG91...",
+      connectingMsg91: "Connecting to MSG91...",
+      connectingHint:
+        "Sending Click-to-Call request. Keep your phone ready to receive an incoming call.",
+      processingCall: "Processing call...",
+      callIdLabel: "ID:",
+      durationLabel: "Duration:",
+      durationUnit: "s",
+      callViaMsg91: "Call via MSG91",
+      callAgainViaMsg91: "Call Again via MSG91",
+      fallbackDirectCall: "Fallback: Direct Phone Call",
+      recentCallsTitle: "RECENT CALLS FOR THIS TASK",
+      invalidRiderPhoneError:
+        "Enter your valid 10-digit mobile number so MSG91 can call you first.",
+      missingConfigError:
+        "MSG91 Voice is not configured on backend ({details}).",
+      couldNotStartError: "Could not start MSG91 call.",
+      failedInitiateError: "Failed to initiate MSG91 call. Please try again.",
+      statuses: {
+        initiated: {
+          label: "Initiating Call",
+          hint: "Sending request to MSG91...",
+        },
+        queued: {
+          label: "Dialing Your Phone",
+          hint: "MSG91 is calling your phone now. Pick up the incoming call to connect with the customer.",
+        },
+        ringing: {
+          label: "Ringing",
+          hint: "Phone is ringing. Stay on the line to bridge with the customer.",
+        },
+        in_progress: {
+          label: "Connected",
+          hint: "You are connected with the customer via MSG91.",
+        },
+        completed: {
+          label: "Completed",
+          hint: "Call ended and logged.",
+        },
+        busy: {
+          label: "Busy",
+          hint: "Line was busy. Tap Call Again to retry.",
+        },
+        no_answer: {
+          label: "No Answer",
+          hint: "Call was not answered. You can try again.",
+        },
+        failed: {
+          label: "Failed",
+          hint: "MSG91 could not connect the call.",
+        },
+        cancelled: {
+          label: "Cancelled",
+          hint: "Call was cancelled.",
+        },
       },
     },
 

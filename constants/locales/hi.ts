@@ -149,6 +149,12 @@ const hi = {
       talkToTeam: "हमारी टीम से बात करें",
       emailSupport: "ईमेल सहायता",
       sendEmail: "हमें ईमेल भेजें",
+      loadingNumber: "MSG91 नंबर लोड हो रहा है...",
+      helplineUnavailableTitle: "सपोर्ट नंबर उपलब्ध नहीं है",
+      helplineUnavailableMessage:
+        "अभी MSG91 हेल्पलाइन नंबर लोड नहीं हो सका। कृपया इंटरनेट कनेक्शन जाँचें या ईमेल सहायता का उपयोग करें।",
+      dialerUnavailableTitle: "डायलर उपलब्ध नहीं है",
+      dialerUnavailableMessage: "कृपया अपने फोन से {number} पर कॉल करें।",
       browseTopics: "सहायता विषय देखें",
       faqTitle: "अक्सर पूछे जाने वाले प्रश्न",
       stillNeedHelp: "क्या आपको अभी भी मदद चाहिए?",
@@ -515,6 +521,79 @@ const hi = {
         may26: "26 मई, 2026",
         todayTime: "आज, दोपहर 02:45 बजे",
         yesterdayTime: "कल, शाम 06:00 बजे",
+      },
+    },
+    msg91Call: {
+      title: "MSG91 मास्क कॉल",
+      pickupTask: "पिकअप कार्य",
+      deliveryTask: "डिलीवरी कार्य",
+      customerTask: "ग्राहक कार्य",
+      customerLabel: "ग्राहक",
+      customerFallback: "ग्राहक",
+      protectedViaMsg91: "MSG91 द्वारा सुरक्षित",
+      msg91NumberLabel: "MSG91 नंबर",
+      defaultCallerName: "DryDash MSG91 नंबर",
+      yourReceivingPhoneLabel: "आपका कॉल रिसीव करने वाला नंबर",
+      change: "बदलें",
+      notSet: "सेट नहीं है",
+      phonePlaceholder: "10 अंकों का मोबाइल नंबर",
+      howItWorks:
+        "MSG91 पहले {callerId} से आपके फोन पर कॉल करेगा। कॉल उठाने पर यह आपका निजी नंबर साझा किए बिना आपको ग्राहक से जोड़ देगा।",
+      checkingMsg91: "MSG91 की जाँच हो रही है...",
+      connectingMsg91: "MSG91 से जुड़ रहा है...",
+      connectingHint:
+        "कॉल अनुरोध भेजा जा रहा है। इनकमिंग कॉल उठाने के लिए अपना फोन तैयार रखें।",
+      processingCall: "कॉल प्रोसेस हो रही है...",
+      callIdLabel: "आईडी:",
+      durationLabel: "अवधि:",
+      durationUnit: " सेकंड",
+      callViaMsg91: "MSG91 से कॉल करें",
+      callAgainViaMsg91: "MSG91 से फिर कॉल करें",
+      fallbackDirectCall: "विकल्प: सीधे फोन कॉल करें",
+      recentCallsTitle: "इस कार्य की हालिया कॉल",
+      invalidRiderPhoneError:
+        "अपना सही 10 अंकों का मोबाइल नंबर दर्ज करें ताकि MSG91 पहले आपको कॉल कर सके।",
+      missingConfigError:
+        "बैकएंड पर MSG91 वॉइस कॉन्फ़िगर नहीं है ({details})।",
+      couldNotStartError: "MSG91 कॉल शुरू नहीं हो सकी।",
+      failedInitiateError: "MSG91 कॉल शुरू करने में विफल। कृपया पुनः प्रयास करें।",
+      statuses: {
+        initiated: {
+          label: "कॉल शुरू हो रही है",
+          hint: "MSG91 को अनुरोध भेजा जा रहा है...",
+        },
+        queued: {
+          label: "आपके फोन पर कॉल आ रही है",
+          hint: "MSG91 अभी आपके फोन पर कॉल कर रहा है। ग्राहक से जुड़ने के लिए आने वाली कॉल उठाएँ।",
+        },
+        ringing: {
+          label: "घंटी बज रही है",
+          hint: "फोन की घंटी बज रही है। ग्राहक से जुड़ने के लिए लाइन पर बने रहें।",
+        },
+        in_progress: {
+          label: "कॉल जुड़ गई",
+          hint: "आप MSG91 के माध्यम से ग्राहक से जुड़ चुके हैं।",
+        },
+        completed: {
+          label: "कॉल पूरी हुई",
+          hint: "कॉल समाप्त और रिकॉर्ड हो गई है।",
+        },
+        busy: {
+          label: "व्यस्त",
+          hint: "लाइन व्यस्त थी। फिर से प्रयास करने के लिए दोबारा कॉल करें।",
+        },
+        no_answer: {
+          label: "कोई उत्तर नहीं",
+          hint: "कॉल का उत्तर नहीं मिला। आप दोबारा प्रयास कर सकते हैं।",
+        },
+        failed: {
+          label: "विफल",
+          hint: "MSG91 कॉल नहीं जोड़ सका।",
+        },
+        cancelled: {
+          label: "रद्द",
+          hint: "कॉल रद्द कर दी गई।",
+        },
       },
     },
   };

@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   View,
   Text,
   StyleSheet,
@@ -15,6 +17,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../../../context/ThemeContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import {
+  formatCallerIdDisplay,
+  getMsg91CallConfigApi,
+} from "@/services/api/callService";
 import { router } from "expo-router";
 
 if (
@@ -24,7 +30,6 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const SUPPORT_PHONE = "18001234567";
 const SUPPORT_EMAIL = "support@example.com";
 
 export default function HelpDeskScreen() {
@@ -33,6 +38,27 @@ export default function HelpDeskScreen() {
   const insets = useSafeAreaInsets();
 
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
+  const [msg91Number, setMsg91Number] = useState<string | null>(null);
+  const [loadingPhone, setLoadingPhone] = useState(false);
+
+  const loadMsg91SupportNumber = useCallback(async () => {
+    try {
+      const cfg = await getMsg91CallConfigApi();
+      const raw =
+        cfg?.helplineNumber || (cfg?.callerId ? `+${cfg.callerId}` : null);
+      if (raw) {
+        setMsg91Number(raw);
+      }
+      return raw;
+    } catch (error) {
+      console.log("Unable to fetch MSG91 support number:", error);
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMsg91SupportNumber();
+  }, [loadMsg91SupportNumber]);
 
   const styles = createStyles(theme);
 
@@ -104,10 +130,35 @@ export default function HelpDeskScreen() {
   ];
 
   const openPhone = async () => {
+    if (loadingPhone) return;
+    let targetNumber = msg91Number;
+
+    if (!targetNumber) {
+      setLoadingPhone(true);
+      targetNumber = await loadMsg91SupportNumber();
+      setLoadingPhone(false);
+    }
+
+    if (!targetNumber) {
+      Alert.alert(
+        t.helpDesk.helplineUnavailableTitle,
+        t.helpDesk.helplineUnavailableMessage
+      );
+      return;
+    }
+
+    const cleanTel = targetNumber.replace(/\s+/g, "");
     try {
-      await Linking.openURL(`tel:${SUPPORT_PHONE}`);
+      await Linking.openURL(`tel:${cleanTel}`);
     } catch (error) {
       console.log("Unable to open dialer:", error);
+      Alert.alert(
+        t.helpDesk.dialerUnavailableTitle,
+        t.helpDesk.dialerUnavailableMessage.replace(
+          "{number}",
+          formatCallerIdDisplay(targetNumber)
+        )
+      );
     }
   };
 
@@ -196,13 +247,24 @@ export default function HelpDeskScreen() {
             style={styles.contactCard}
             activeOpacity={0.8}
             onPress={openPhone}
+            disabled={loadingPhone}
           >
             <View style={[styles.contactIcon, { backgroundColor: "#16A34A15" }]}>
-              <Ionicons name="call" size={23} color="#16A34A" />
+              {loadingPhone ? (
+                <ActivityIndicator size="small" color="#16A34A" />
+              ) : (
+                <Ionicons name="call" size={23} color="#16A34A" />
+              )}
             </View>
 
             <Text style={styles.contactTitle}>{t.helpDesk.callSupport}</Text>
-            <Text style={styles.contactSubtitle}>{t.helpDesk.talkToTeam}</Text>
+            <Text style={styles.contactSubtitle}>
+              {loadingPhone
+                ? t.helpDesk.loadingNumber
+                : msg91Number
+                ? formatCallerIdDisplay(msg91Number)
+                : t.helpDesk.talkToTeam}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -320,15 +382,20 @@ export default function HelpDeskScreen() {
             style={styles.supportButton}
             activeOpacity={0.85}
             onPress={openPhone}
+            disabled={loadingPhone}
           >
-            <Ionicons
-              name="headset-outline"
-              size={19}
-              color="#FFFFFF"
-            />
+            {loadingPhone ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Ionicons
+                name="headset-outline"
+                size={19}
+                color="#FFFFFF"
+              />
+            )}
 
             <Text style={styles.supportButtonText}>
-              {t.helpDesk.contactSupport}
+              {loadingPhone ? t.helpDesk.loadingNumber : t.helpDesk.contactSupport}
             </Text>
           </TouchableOpacity>
         </View>
