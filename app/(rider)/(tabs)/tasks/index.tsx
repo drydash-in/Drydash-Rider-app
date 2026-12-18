@@ -1,4 +1,4 @@
-// app/(rider)/(tabs)/tasks/index.tsx
+
 import { useAuth } from "@/context/useAuth";
 import { useRiderData } from "@/context/RiderDataContext";
 import { VRPStop } from "@/services/api/vrpTripService";
@@ -23,9 +23,11 @@ import {
   getPickupSlotAndDelayInfo,
   getDeliverySlotAndDelayInfo,
 } from "@/utils/slotDelayHelper";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function TasksScreen() {
   const { theme, isDark } = useTheme();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { activeTrip, refreshActiveTrip } = useRiderData();
 
@@ -157,7 +159,9 @@ export default function TasksScreen() {
             <Text style={[styles.statValue, { color: theme.text }]}>
               {activeTrip.stopCount}
             </Text>
-            <Text style={[styles.statLabel, { color: theme.subText }]}>Total Stops</Text>
+            <Text style={[styles.statLabel, { color: theme.subText }]}>
+              {t.tasks.totalStops}
+            </Text>
           </View>
 
           <View style={styles.statDivider} />
@@ -166,7 +170,9 @@ export default function TasksScreen() {
             <Text style={[styles.statValue, { color: theme.text }]}>
               {activeTrip.distanceKm} km
             </Text>
-            <Text style={[styles.statLabel, { color: theme.subText }]}>Distance</Text>
+            <Text style={[styles.statLabel, { color: theme.subText }]}>
+              {t.tasks.distance}
+            </Text>
           </View>
 
           <View style={styles.statDivider} />
@@ -175,7 +181,9 @@ export default function TasksScreen() {
             <Text style={[styles.statValue, { color: theme.text }]}>
               {activeTrip.durationHours} hrs
             </Text>
-            <Text style={[styles.statLabel, { color: theme.subText }]}>Est. Time</Text>
+            <Text style={[styles.statLabel, { color: theme.subText }]}>
+              {t.tasks.estimatedTime}
+            </Text>
           </View>
         </View>
       )}
@@ -186,9 +194,12 @@ export default function TasksScreen() {
         const slotInfo = isPickup
           ? getPickupSlotAndDelayInfo(currentTask)
           : getDeliverySlotAndDelayInfo(currentTask);
+
         return (
           <View style={styles.section}>
-            <Text style={[styles.sectionHeading, { color: theme.text }]}>Current Task</Text>
+            <Text style={[styles.sectionHeading, { color: theme.text }]}>
+              {t.tasks.currentTask}
+            </Text>
 
             <View
               style={[
@@ -204,16 +215,18 @@ export default function TasksScreen() {
                   <View style={[styles.seqBadge, { backgroundColor: theme.primary }]}>
                     <Text style={styles.seqText}>#{currentTask.index}</Text>
                   </View>
+
                   <View style={[styles.typeBadge, { backgroundColor: theme.primarySoft }]}>
                     <Text style={[styles.typeBadgeText, { color: theme.primary }]}>
                       {currentTask.type.toUpperCase()}
                     </Text>
                   </View>
+
                   {slotInfo.isDelayed && (
                     <View style={{ backgroundColor: "#FEE2E2", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 4 }}>
                       <Ionicons name="alert-circle" size={12} color="#DC2626" />
                       <Text style={{ fontSize: 10, fontWeight: "800", color: "#DC2626" }}>
-                        {slotInfo.delayText || "DELAYED"}
+                        {slotInfo.delayText || t.tasks.delayed}
                       </Text>
                     </View>
                   )}
@@ -221,19 +234,23 @@ export default function TasksScreen() {
 
                 {currentTask.price > 0 && (
                   <Text style={[styles.priceTag, { color: theme.primary }]}>
-                    {currentTask.type === "pickup" ? "Estimated :" : "Collect :"} ₹{currentTask.price.toLocaleString("en-IN")}
+                    {currentTask.type === "pickup"
+                      ? t.tasks.estimated
+                      : t.tasks.collect} ₹{currentTask.price.toLocaleString("en-IN")}
                   </Text>
                 )}
               </View>
 
-              <Text style={[styles.customerName, { color: theme.text }]}>{currentTask.name}</Text>
+              <Text style={[styles.customerName, { color: theme.text }]}>
+                {currentTask.name}
+              </Text>
 
               {/* SLOT AND DELAY BADGE */}
               {slotInfo.slotText && (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8, backgroundColor: slotInfo.isDelayed ? (isDark ? "#3B0707" : "#FEF2F2") : (isDark ? "#1E293B" : "#F8FAFC"), paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
                   <Ionicons name="time-outline" size={15} color={slotInfo.isDelayed ? "#EF4444" : theme.primary} />
                   <Text style={{ fontSize: 12, fontWeight: "700", color: slotInfo.isDelayed ? "#EF4444" : theme.text }}>
-                    {isPickup ? "Pickup Slot:" : "Delivery Slot:"} {slotInfo.slotText}
+                    {isPickup ? t.tasks.pickupSlot : t.tasks.deliverySlot} {slotInfo.slotText}
                   </Text>
                   {slotInfo.reason && (
                     <Text style={{ fontSize: 11, color: theme.subText }} numberOfLines={1}>
@@ -242,12 +259,13 @@ export default function TasksScreen() {
                   )}
                 </View>
               )}
-              
+
               {/* ENHANCED ADDRESS DISPLAY */}
               <View style={[styles.addressBox, { backgroundColor: theme.background, borderColor: theme.border }]}>
                 <Ionicons name="location" size={16} color={theme.primary} style={{ marginTop: 2 }} />
                 <Text style={[styles.addressText, { color: theme.text }]} numberOfLines={2}>
-                  {currentTask.address || `Stop #${currentTask.index} Location Address`}
+                  {currentTask.address ||
+                    t.tasks.stopLocationAddress.replace("{index}", String(currentTask.index))}
                 </Text>
               </View>
 
@@ -271,7 +289,9 @@ export default function TasksScreen() {
                   onPress={() => handleStartTask(currentTask)}
                 >
                   <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-                  <Text style={styles.startBtnText}>Start Workflow</Text>
+                  <Text style={styles.startBtnText}>
+                    {t.tasks.startWorkflow}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -282,7 +302,9 @@ export default function TasksScreen() {
       {/* SECTION: REMAINING TASKS TIMELINE */}
       {remainingStops.length > 0 && (
         <View style={styles.section}>
-          <Text style={[styles.sectionHeading, { color: theme.text }]}>Remaining Route Tasks</Text>
+          <Text style={[styles.sectionHeading, { color: theme.text }]}>
+            {t.tasks.remainingRouteTasks}
+          </Text>
 
           <View style={styles.timelineList}>
             {(showAllRemaining ? remainingStops : remainingStops.slice(0, 2)).map((stop, idx) => {
@@ -317,6 +339,7 @@ export default function TasksScreen() {
                       >
                         <Text style={styles.seqText}>#{stop.index}</Text>
                       </View>
+
                       <View
                         style={[
                           styles.typeBadge,
@@ -332,20 +355,24 @@ export default function TasksScreen() {
                           {stop.type.toUpperCase()}
                         </Text>
                       </View>
+
                       {slotInfo.isDelayed && !stopDone && (
                         <View style={{ backgroundColor: "#FEE2E2", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 3 }}>
                           <Ionicons name="alert-circle" size={11} color="#DC2626" />
                           <Text style={{ fontSize: 9, fontWeight: "800", color: "#DC2626" }}>
-                            {slotInfo.delayText || "DELAYED"}
+                            {slotInfo.delayText || t.tasks.delayed}
                           </Text>
                         </View>
                       )}
                     </View>
+
                     {stopDone ? (
                       <Ionicons name="checkmark-circle" size={16} color={theme.success} />
                     ) : stop.price > 0 ? (
                       <Text style={[styles.priceTag, { color: theme.text }]}>
-                        {stop.type === "pickup" ? "Estimated :" : "Collect :"} ₹{stop.price.toLocaleString("en-IN")}
+                        {stop.type === "pickup"
+                          ? t.tasks.estimated
+                          : t.tasks.collect} ₹{stop.price.toLocaleString("en-IN")}
                       </Text>
                     ) : null}
                   </View>
@@ -358,17 +385,19 @@ export default function TasksScreen() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 4 }}>
                       <Ionicons name="time-outline" size={12} color={slotInfo.isDelayed && !stopDone ? "#EF4444" : theme.subText} />
                       <Text style={{ fontSize: 11, fontWeight: "600", color: slotInfo.isDelayed && !stopDone ? "#EF4444" : theme.subText }}>
-                        Slot: {slotInfo.slotText}
+                        {t.tasks.slot} {slotInfo.slotText}
                       </Text>
                     </View>
                   )}
-                  
+
                   {/* ENHANCED ADDRESS DISPLAY */}
                   <View style={[styles.addressBoxSmall, { backgroundColor: theme.background }]}>
                     <Ionicons name="location-outline" size={14} color={theme.subText} />
                     <Text style={[styles.addressTextSmall, { color: theme.subText, flex: 1 }]} numberOfLines={1}>
-                      {stop.address || `Stop #${stop.index} Address`}
+                      {stop.address ||
+                        t.tasks.stopAddress.replace("{index}", String(stop.index))}
                     </Text>
+
                     <TouchableOpacity
                       onPress={(e) => {
                         e.stopPropagation();
@@ -391,9 +420,13 @@ export default function TasksScreen() {
             >
               <Text style={[styles.viewAllText, { color: theme.subText }]}>
                 {showAllRemaining
-                  ? "Show fewer tasks"
-                  : `View all remaining tasks (${remainingStops.length})`}
+                  ? t.tasks.showFewerTasks
+                  : t.tasks.viewAllRemainingTasks.replace(
+                      "{count}",
+                      String(remainingStops.length)
+                    )}
               </Text>
+
               <Ionicons
                 name={showAllRemaining ? "chevron-up" : "chevron-down"}
                 size={16}
@@ -416,12 +449,17 @@ export default function TasksScreen() {
           ]}
         >
           <Ionicons name="checkmark-done-circle" size={32} color="#10B981" />
+
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[styles.allCompletedTitle, { color: isDark ? "#34D399" : "#065F46" }]}>
-              All Route Tasks Completed 🎉
+              {t.tasks.allRouteTasksCompleted}
             </Text>
+
             <Text style={[styles.allCompletedSub, { color: isDark ? "#A7F3D0" : "#047857" }]}>
-              You've finished all {completedStops.length} pickup & delivery tasks in this trip route.
+              {t.tasks.allTasksCompletedMessage.replace(
+                "{count}",
+                String(completedStops.length)
+              )}
             </Text>
           </View>
         </View>
@@ -432,8 +470,12 @@ export default function TasksScreen() {
         <View style={[styles.section, { marginTop: 8, marginBottom: 40 }]}>
           <View style={styles.completedHeaderRow}>
             <Ionicons name="checkmark-circle-outline" size={20} color={theme.success} />
+
             <Text style={[styles.sectionHeading, { color: theme.text, marginBottom: 0 }]}>
-              Completed Tasks ({completedStops.length})
+              {t.tasks.completedTasks.replace(
+                "{count}",
+                String(completedStops.length)
+              )}
             </Text>
           </View>
 
@@ -457,25 +499,29 @@ export default function TasksScreen() {
                 activeOpacity={0.7}
               >
                 <Ionicons name="checkmark-circle" size={22} color={theme.success} />
+
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     <Text style={[styles.completedText, { color: theme.text }]}>
                       #{stop.index} — {stop.name}
                     </Text>
+
                     <View style={[styles.typeBadge, { backgroundColor: theme.primarySoft }]}>
                       <Text style={[styles.typeBadgeText, { color: theme.primary }]}>
                         {stop.type.toUpperCase()}
                       </Text>
                     </View>
                   </View>
+
                   {slotInfo.slotText && (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                       <Ionicons name="time-outline" size={12} color={theme.subText} />
                       <Text style={{ fontSize: 11, color: theme.subText }}>
-                        Slot: {slotInfo.slotText}
+                        {t.tasks.slot} {slotInfo.slotText}
                       </Text>
                     </View>
                   )}
+
                   {stop.address && (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                       <Ionicons name="location-outline" size={12} color={theme.subText} />
@@ -485,10 +531,14 @@ export default function TasksScreen() {
                     </View>
                   )}
                 </View>
+
                 <View style={{ alignItems: "flex-end", gap: 2 }}>
                   <View style={styles.completedStatusBadge}>
-                    <Text style={styles.completedStatusBadgeText}>COMPLETED</Text>
+                    <Text style={styles.completedStatusBadgeText}>
+                      {t.tasks.completed}
+                    </Text>
                   </View>
+
                   <Ionicons name="chevron-forward" size={16} color={theme.muted} />
                 </View>
               </TouchableOpacity>
@@ -511,19 +561,24 @@ export default function TasksScreen() {
           <View style={[styles.emptyIconBg, { backgroundColor: theme.primarySoft }]}>
             <Ionicons name="clipboard-outline" size={38} color={theme.primary} />
           </View>
+
           <Text style={[styles.emptyStateTitle, { color: theme.text }]}>
-            No Tasks Assigned Right Now
+            {t.tasks.noTasksAssigned}
           </Text>
+
           <Text style={[styles.emptyStateSubtitle, { color: theme.subText }]}>
-            You currently have no active or completed pickup/delivery tasks. Pull down to refresh or check back later.
+            {t.tasks.noTasksMessage}
           </Text>
+
           <TouchableOpacity
             style={[styles.refreshBtn, { backgroundColor: theme.primary }]}
             onPress={onRefresh}
             activeOpacity={0.8}
           >
             <Ionicons name="refresh-outline" size={16} color="#FFFFFF" />
-            <Text style={styles.refreshBtnText}>Refresh Tasks</Text>
+            <Text style={styles.refreshBtnText}>
+              {t.tasks.refreshTasks}
+            </Text>
           </TouchableOpacity>
         </View>
       )}

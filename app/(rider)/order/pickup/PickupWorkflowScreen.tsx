@@ -1,3 +1,4 @@
+
 "use client";
 
 import UniversalLoader from "@/components/Loader/UniversalLoader";
@@ -37,15 +38,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../../../context/ThemeContext";
 import { getPickupSlotAndDelayInfo } from "@/utils/slotDelayHelper";
 import { API_V1_BASE_URL } from "@/constants/apiConfig";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const API_URL = API_V1_BASE_URL;
 const PAGE_LIMIT = 100;
 
 const SERVICE_OPTIONS = [
-  { slug: "laundry", label: "Laundry", icon: "shirt-outline" },
-  { slug: "shoespa", label: "Shoe Spa", icon: "footsteps-outline" },
-  { slug: "dryclean", label: "Dry Clean", icon: "sparkles-outline" },
-  { slug: "leather", label: "Leather Items", icon: "briefcase-outline" },
+  { slug: "laundry", labelKey: "laundry", icon: "shirt-outline" },
+  { slug: "shoespa", labelKey: "shoeSpa", icon: "footsteps-outline" },
+  { slug: "dryclean", labelKey: "dryClean", icon: "sparkles-outline" },
+  { slug: "leather", labelKey: "leatherItems", icon: "briefcase-outline" },
 ] as const;
 
 type ServiceSlug = (typeof SERVICE_OPTIONS)[number]["slug"];
@@ -126,6 +128,7 @@ type Props = {
 };
 
 import { useRiderData } from "@/context/RiderDataContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function PickupWorkflowScreen({
   orderId: propOrderId,
@@ -133,12 +136,19 @@ export default function PickupWorkflowScreen({
 }: Partial<Props>) {
   const routeParams = useLocalSearchParams<{ orderId?: string }>();
   const orderId = propOrderId || routeParams?.orderId || "";
+
+  const  {showAlert , hideAlert , AlertComponent} = useInAppAlert();
+  
   const { theme, isDark } = useTheme();
   const { activeTrip, checkIsTripStartedToday } = useRiderData();
   const insets = useSafeAreaInsets();
-
+  const { t } = useTranslation();
+  const pw = t.pickupWorkflow;
+      console.log(pw.title)
   const matchedStop = activeTrip?.stops?.find(
-    (s) => String(s.id) === String(orderId) || String((s as any)._id) === String(orderId)
+    (s) =>
+      String(s.id) === String(orderId) ||
+      String((s as any)._id) === String(orderId),
   );
 
   const [pickup, setPickup] = useState<PickupData | null>(null);
@@ -155,23 +165,37 @@ export default function PickupWorkflowScreen({
     (pickup as any)?.PickupStatus === "complete" ||
     (pickup as any)?.PickupStatus === "completed" ||
     pickup?.completed === true;
+
   const [servicesBySlug, setServicesBySlug] = useState<
     Record<string, ServiceState>
   >({});
+
   const [selectedService, setSelectedService] = useState<ServiceSlug>(
     SERVICE_OPTIONS.some((service) => service.slug === initialType)
       ? (initialType as ServiceSlug)
       : "laundry",
   );
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCatalogItemId, setSelectedCatalogItemId] = useState<
     string | null
   >(null);
+
   const [selectedCatalogItemOverride, setSelectedCatalogItemOverride] =
     useState<CatalogItem | null>(null);
+
   const [draftPhotos, setDraftPhotos] = useState<string[]>([]);
   const [capturedItems, setCapturedItems] = useState<CapturedItem[]>([]);
   const [cameraModalVisible, setCameraModalVisible] = useState(false);
+  const [cameraReviewVisible, setCameraReviewVisible] = useState(false);
+  const [cameraReviewIndex, setCameraReviewIndex] = useState(0);
+  const [photoPreviewUri, setPhotoPreviewUri] = useState<string | null>(null);
+  const [pendingCameraItem, setPendingCameraItem] = useState<CatalogItem | null>(null);
+  const pickupScrollRef = useRef<ScrollView>(null);
+  const pickupScrollOffsetRef = useRef(0);
+  const [isCatalogListTouching, setIsCatalogListTouching] = useState(false);
+  const searchInputRef = useRef<TextInput>(null);
+  const searchInputContainerRef = useRef<View>(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
 
@@ -187,13 +211,18 @@ export default function PickupWorkflowScreen({
     latitude: number;
     longitude: number;
   } | null>(null);
+
   const [locationChecked, setLocationChecked] = useState(false);
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [pendingRescheduleDate, setPendingRescheduleDate] = useState<Date | null>(null);
-  const [rescheduleConfirmModalVisible, setRescheduleConfirmModalVisible] = useState(false);
+  const [pendingRescheduleDate, setPendingRescheduleDate] =
+    useState<Date | null>(null);
+
+  const [rescheduleConfirmModalVisible, setRescheduleConfirmModalVisible] =
+    useState(false);
+
   const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -201,26 +230,29 @@ export default function PickupWorkflowScreen({
 
   const { user } = useAuth();
   const [callTarget, setCallTarget] = useState<RiderCallTarget | null>(null);
+
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
   const [cancelNote, setCancelNote] = useState("");
   const [cancelRecording, setCancelRecording] =
     useState<Audio.Recording | null>(null);
+
   const [cancelRecordedUri, setCancelRecordedUri] = useState<string | null>(
     null,
   );
+
   const [cancelIsRecording, setCancelIsRecording] = useState(false);
   const cancelSoundRef = useRef<Audio.Sound | null>(null);
   const [cancelIsPlaying, setCancelIsPlaying] = useState(false);
   const [isRemovingCancelAudio, setIsRemovingCancelAudio] = useState(false);
 
-  const currentService = servicesBySlug[selectedService] ?? EMPTY_SERVICE_STATE;
+  const currentService =
+    servicesBySlug[selectedService] ?? EMPTY_SERVICE_STATE;
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return [];
 
     return currentService.items.filter((item) => {
-      if (!query) return false;
       return (
         item.label.toLowerCase().includes(query) ||
         item.type?.toLowerCase().includes(query) ||
@@ -238,12 +270,14 @@ export default function PickupWorkflowScreen({
   );
 
   const handleSelectCustomerItem = (item: any) => {
-    const targetId = typeof item.itemId === "object" ? item.itemId?._id : item.itemId;
+    const targetId =
+      typeof item.itemId === "object" ? item.itemId?._id : item.itemId;
+
     const foundCatalogItem =
       currentService.items.find(
         (ci) =>
           (targetId && ci._id === targetId) ||
-          ci.label?.toLowerCase().trim() === item.label?.toLowerCase().trim()
+          ci.label?.toLowerCase().trim() === item.label?.toLowerCase().trim(),
       ) || null;
 
     const catalogItem: CatalogItem = foundCatalogItem || {
@@ -261,7 +295,11 @@ export default function PickupWorkflowScreen({
     setCameraModalVisible(true);
   };
 
-  const totalAmount = capturedItems.reduce((sum, item) => sum + item.price, 0);
+  const totalAmount = capturedItems.reduce(
+    (sum, item) => sum + item.price,
+    0,
+  );
+
   const totalItems = capturedItems.length;
 
   const fetchPickupById = useCallback(async () => {
@@ -271,6 +309,7 @@ export default function PickupWorkflowScreen({
     }
 
     setPickupLoading(true);
+
     try {
       const res = await fetch(`${API_URL}/pickupbyId/${orderId}`, {
         method: "GET",
@@ -280,18 +319,20 @@ export default function PickupWorkflowScreen({
         },
       });
 
-
       const json = await res.json().catch(() => null);
-      console.log("this is the dataa------>>>>>>>>>>",json)
+
+      console.log("this is the dataa------>>>>>>>>>>", json);
+
       if (!res.ok) {
         throw new Error(
-          json?.message || `Failed to load pickup (${res.status})`,
+          json?.message || `${pw.alerts.failedToLoad} (${res.status})`,
         );
       }
 
       const pickupData = json?.data ?? null;
 
-      console.log('this is the pickupData==>',pickupData)
+      console.log("this is the pickupData==>", pickupData);
+
       setPickup(pickupData);
 
       if (
@@ -304,7 +345,10 @@ export default function PickupWorkflowScreen({
         });
       }
     } catch (error: any) {
-      console.warn("Pickup load error:", error?.message || "Failed to load pickup");
+      console.warn(
+        "Pickup load error:",
+        error?.message || pw.alerts.failedToLoad,
+      );
       setPickup(null);
     } finally {
       setPickupLoading(false);
@@ -317,6 +361,7 @@ export default function PickupWorkflowScreen({
   const fetchSelectedService = useCallback(
     async (slug: ServiceSlug, page = 1) => {
       const current = servicesBySlug[slug] ?? EMPTY_SERVICE_STATE;
+
       if (current.loading) return;
 
       setServicesBySlug((prev) => ({
@@ -340,15 +385,18 @@ export default function PickupWorkflowScreen({
         );
 
         const json = await res.json().catch(() => null);
+
         if (!res.ok) {
           throw new Error(
-            json?.message || `Failed to load ${slug} items (${res.status})`,
+            json?.message ||
+              `${pw.alerts.failedToLoadCatalog} (${res.status})`,
           );
         }
 
         const incoming = Array.isArray(json?.data?.items)
           ? json.data.items
           : [];
+
         const pagination = json?.pagination ?? {};
 
         setServicesBySlug((prev) => ({
@@ -365,6 +413,7 @@ export default function PickupWorkflowScreen({
         }));
       } catch (error) {
         console.error(`Failed to fetch ${slug} catalog`, error);
+
         setServicesBySlug((prev) => ({
           ...prev,
           [slug]: {
@@ -379,9 +428,11 @@ export default function PickupWorkflowScreen({
 
   useEffect(() => {
     setMiniWindowSuppressed(true);
+
     const timer = setTimeout(() => {
       setMiniWindowSuppressed(false);
     }, 2500);
+
     return () => {
       clearTimeout(timer);
       setMiniWindowSuppressed(false);
@@ -394,6 +445,7 @@ export default function PickupWorkflowScreen({
 
   useEffect(() => {
     const current = servicesBySlug[selectedService];
+
     if (!current || current.page === 0) {
       fetchSelectedService(selectedService, 1);
     }
@@ -403,21 +455,24 @@ export default function PickupWorkflowScreen({
     const preloadLocation = async () => {
       try {
         let { status } = await Location.getForegroundPermissionsAsync();
+
         if (status !== "granted") {
           const req = await Location.requestForegroundPermissionsAsync();
           status = req.status;
         }
+
         if (status !== "granted") {
           if (!locationChecked) {
             Alert.alert(
-              "Location needed",
-              "Please enable location so pickup completion can use your current position.",
+              pw.alerts.locationNeeded,
+              pw.alerts.enableLocation,
             );
           }
           return;
         }
 
         const lastKnown = await Location.getLastKnownPositionAsync();
+
         if (lastKnown?.coords) {
           setLocationCoords({
             latitude: lastKnown.coords.latitude,
@@ -428,6 +483,7 @@ export default function PickupWorkflowScreen({
         const current = await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Balanced,
         });
+
         if (current?.coords) {
           setLocationCoords({
             latitude: current.coords.latitude,
@@ -436,10 +492,11 @@ export default function PickupWorkflowScreen({
         }
       } catch (error) {
         console.log("Location preload failed", error);
+
         if (!locationChecked) {
           Alert.alert(
-            "Location unavailable",
-            "We could not fetch location in the background. Please enable it and try again.",
+            pw.alerts.locationUnavailable,
+            pw.alerts.locationFetchFailed,
           );
         }
       } finally {
@@ -453,23 +510,27 @@ export default function PickupWorkflowScreen({
   useEffect(() => {
     return () => {
       if (sound) {
-        sound.unloadAsync().catch(() => { });
+        sound.unloadAsync().catch(() => {});
       }
+
       if (recording) {
-        recording.stopAndUnloadAsync().catch(() => { });
+        recording.stopAndUnloadAsync().catch(() => {});
       }
+
       if (cancelSoundRef.current) {
-        cancelSoundRef.current.unloadAsync().catch(() => { });
+        cancelSoundRef.current.unloadAsync().catch(() => {});
         cancelSoundRef.current = null;
       }
+
       if (cancelRecording) {
-        cancelRecording.stopAndUnloadAsync().catch(() => { });
+        cancelRecording.stopAndUnloadAsync().catch(() => {});
       }
     };
   }, [recording, sound, cancelRecording]);
 
   const loadMoreItems = () => {
     if (currentService.loading || !currentService.hasNextPage) return;
+
     fetchSelectedService(selectedService, currentService.page + 1);
   };
 
@@ -485,9 +546,9 @@ export default function PickupWorkflowScreen({
 
   const handleWhatsApp = () => {
     if (!pickup?.Contact) return;
-    const message = encodeURIComponent(
-      "Hello, I am your pickup rider. I have arrived for your laundry pickup.",
-    );
+
+    const message = encodeURIComponent(pw.whatsAppMessage);
+
     Linking.openURL(`https://wa.me/${pickup.Contact}?text=${message}`);
   };
 
@@ -505,6 +566,7 @@ export default function PickupWorkflowScreen({
           }
         },
       });
+
       return;
     }
 
@@ -513,6 +575,7 @@ export default function PickupWorkflowScreen({
 
   const reschedulePickup = async (date: Date) => {
     setRescheduleSubmitting(true);
+
     try {
       const res = await fetch(`${API_URL}/rider/reschedulePickup/${orderId}`, {
         method: "PUT",
@@ -527,19 +590,24 @@ export default function PickupWorkflowScreen({
       });
 
       const json = await res.json().catch(() => null);
+
       if (!res.ok) {
         throw new Error(
-          json?.message || `Failed to reschedule pickup (${res.status})`,
+          json?.message ||
+            `${pw.alerts.failedToReschedule} (${res.status})`,
         );
       }
 
       Alert.alert(
-        "Success",
-        json?.message || "Pickup rescheduled successfully",
+        pw.alerts.success,
+        json?.message || pw.alerts.rescheduled,
         [{ text: "OK", onPress: () => router.back() }],
       );
     } catch (error: any) {
-      Alert.alert("Error2", error?.message || "Failed to reschedule pickup");
+      Alert.alert(
+        pw.alerts.error,
+        error?.message || pw.alerts.failedToReschedule,
+      );
     } finally {
       setRescheduleSubmitting(false);
       setShowDatePicker(false);
@@ -557,37 +625,56 @@ export default function PickupWorkflowScreen({
       }
 
       const permission = await Audio.requestPermissionsAsync();
+
       if (permission.status !== "granted") {
-        Alert.alert("Permission required", "Microphone permission is needed.");
+        Alert.alert(
+          pw.alerts.permissionRequired,
+          pw.alerts.microphonePermission,
+        );
         return;
       }
+
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
       });
+
       const { recording: rec } = await Audio.Recording.createAsync(
         Audio.RecordingOptionsPresets.HIGH_QUALITY,
         undefined,
         300,
       );
+
       setCancelRecording(rec);
       setCancelIsRecording(true);
     } catch (error) {
       console.error("Recording start error:", error);
-      Alert.alert("Recording failed", "Could not start recording.");
+
+      Alert.alert(
+        pw.alerts.recordingFailed,
+        pw.alerts.couldNotStartRecording,
+      );
     }
   }
 
   async function stopCancelRecording() {
     if (!cancelRecording) return;
+
     setCancelIsRecording(false);
+
     try {
       await cancelRecording.stopAndUnloadAsync();
+
       const uri = cancelRecording.getURI();
+
       if (uri) setCancelRecordedUri(uri);
     } catch (error) {
       console.error("Stop recording error:", error);
-      Alert.alert("Error3", "Failed to stop recording");
+
+      Alert.alert(
+        pw.alerts.error,
+        pw.alerts.stopRecordingFailed,
+      );
     } finally {
       setCancelRecording(null);
     }
@@ -595,9 +682,11 @@ export default function PickupWorkflowScreen({
 
   const toggleCancelPlayPause = async () => {
     if (!cancelRecordedUri) return;
+
     try {
       if (cancelSoundRef.current) {
         const status = await cancelSoundRef.current.getStatusAsync();
+
         if (status.isLoaded) {
           if (status.isPlaying) {
             await cancelSoundRef.current.pauseAsync();
@@ -609,50 +698,65 @@ export default function PickupWorkflowScreen({
             return;
           }
         } else {
-          await cancelSoundRef.current.unloadAsync().catch(() => { });
+          await cancelSoundRef.current.unloadAsync().catch(() => {});
           cancelSoundRef.current = null;
         }
       }
+
       const { sound } = await Audio.Sound.createAsync({
         uri: cancelRecordedUri,
       });
+
       cancelSoundRef.current = sound;
+
       sound.setOnPlaybackStatusUpdate((status) => {
         if (!status) return;
+
         if (status.isLoaded) {
           setCancelIsPlaying(status.isPlaying ?? false);
+
           if (status.didJustFinish) {
             setCancelIsPlaying(false);
-            sound.unloadAsync().catch(() => { });
+            sound.unloadAsync().catch(() => {});
             cancelSoundRef.current = null;
           }
         } else {
           setCancelIsPlaying(false);
         }
       });
+
       await sound.playAsync();
       setCancelIsPlaying(true);
     } catch (error) {
       console.error("Playback error:", error);
-      Alert.alert("Playback error", "Unable to play/pause recording.");
+
+      Alert.alert(
+        pw.alerts.playbackError,
+        pw.alerts.unablePlayback,
+      );
+
       setCancelIsPlaying(false);
     }
   };
 
   const removeCancelRecording = async () => {
     if (!cancelRecordedUri) return;
+
     setIsRemovingCancelAudio(true);
+
     try {
       if (cancelSoundRef.current) {
         try {
           const status = await cancelSoundRef.current.getStatusAsync();
+
           if (status.isLoaded) {
-            await cancelSoundRef.current.stopAsync().catch(() => { });
+            await cancelSoundRef.current.stopAsync().catch(() => {});
           }
         } catch (error) {
           console.warn("Sound cleanup error:", error);
         }
-        await cancelSoundRef.current.unloadAsync().catch(() => { });
+
+        await cancelSoundRef.current.unloadAsync().catch(() => {});
         cancelSoundRef.current = null;
       }
     } catch (error) {
@@ -664,37 +768,57 @@ export default function PickupWorkflowScreen({
     }
   };
 
-  const cancelPickup = async (note: string, voiceUri: string | null) => {
+  const cancelPickup = async (
+    note: string,
+    voiceUri: string | null,
+  ) => {
     if (!orderId) {
-      Alert.alert("Error4", "Missing order id");
+      Alert.alert(
+        pw.alerts.error,
+        pw.alerts.missingOrderId,
+      );
       return;
     }
+
     if (!user?.name || !user?.role) {
-      Alert.alert("Error5", "User information missing. Please log in again.");
+      Alert.alert(
+        pw.alerts.error,
+        pw.alerts.userInfoMissing,
+      );
       return;
     }
 
     setCancelSubmitting(true);
+
     try {
       const formData = new FormData();
+
       if (note.trim()) {
         formData.append("note", note.trim());
       }
+
       if (voiceUri) {
         const filename = voiceUri.split("/").pop() || "recording.m4a";
+
         const mimeType = filename.endsWith(".mp3")
           ? "audio/mpeg"
           : "audio/mp4";
-        formData.append("voice", {
-          uri: voiceUri,
-          type: mimeType,
-          name: filename,
-        } as any);
+
+        formData.append(
+          "voice",
+          {
+            uri: voiceUri,
+            type: mimeType,
+            name: filename,
+          } as any,
+        );
       }
+
       formData.append("userName", user.name);
       formData.append("userRole", user.role);
 
       const controller = new AbortController();
+
       const timeoutId = setTimeout(() => controller.abort(), 30000);
 
       const res = await fetch(`${API_URL}/deletePickup/${orderId}`, {
@@ -706,45 +830,58 @@ export default function PickupWorkflowScreen({
         body: formData,
         signal: controller.signal,
       });
+
       clearTimeout(timeoutId);
 
       const json = await res.json().catch(() => ({}));
+
       if (!res.ok) {
         throw new Error(
-          json?.message || `Failed to cancel pickup (${res.status})`,
+          json?.message ||
+            `${pw.alerts.failedToCancel} (${res.status})`,
         );
       }
 
-      Alert.alert("Success", json?.message || "Pickup cancelled");
+      Alert.alert(
+        pw.alerts.success,
+        json?.message || pw.alerts.pickupCancelled,
+      );
 
-      // Reset modal state
       setCancelModalVisible(false);
       setCancelNote("");
       setCancelRecordedUri(null);
       setCancelIsRecording(false);
+
       if (cancelRecording) {
         try {
           await cancelRecording.stopAndUnloadAsync();
-        } catch { }
+        } catch {}
+
         setCancelRecording(null);
       }
+
       if (cancelSoundRef.current) {
         try {
           await cancelSoundRef.current.unloadAsync();
-        } catch { }
+        } catch {}
+
         cancelSoundRef.current = null;
       }
+
       setCancelIsPlaying(false);
 
       router.back();
     } catch (err: any) {
       if (err.name === "AbortError") {
         Alert.alert(
-          "Error",
-          "Request timed out. Please check your connection.",
+          pw.alerts.error,
+          pw.alerts.requestTimeout,
         );
       } else {
-        Alert.alert("Error6", err?.message || "Failed to cancel pickup");
+        Alert.alert(
+          pw.alerts.error,
+          err?.message || pw.alerts.failedToCancel,
+        );
       }
     } finally {
       setCancelSubmitting(false);
@@ -754,19 +891,73 @@ export default function PickupWorkflowScreen({
   const openCamera = async () => {
     if (!cameraPermission?.granted) {
       const permission = await requestCameraPermission();
+
       if (!permission.granted) {
-        Alert.alert("Permission required", "Camera permission is required.");
+        Alert.alert(
+          pw.alerts.permissionRequired,
+          pw.alerts.cameraPermission,
+        );
+        setPendingCameraItem(null);
         return;
       }
     }
+
+    setCameraReviewVisible(false);
+    setCameraReviewIndex(0);
     setCameraModalVisible(true);
+  };
+
+  const openCameraReview = () => {
+    if (!draftPhotos.length || isCompressingPhoto) return;
+    setCameraReviewIndex(0);
+    setCameraReviewVisible(true);
+  };
+
+  const showNextCameraReviewPhoto = () => {
+    if (cameraReviewIndex < draftPhotos.length - 1) {
+      setCameraReviewIndex((current) => current + 1);
+    } else {
+      setCameraReviewVisible(false);
+    }
+  };
+
+  const removeCameraReviewPhoto = (uri: string) => {
+    const removedIndex = draftPhotos.indexOf(uri);
+    const remainingCount = draftPhotos.length - 1;
+
+    removeDraftPhoto(uri);
+
+    if (remainingCount <= 0) {
+      setCameraReviewIndex(0);
+      setCameraReviewVisible(false);
+      return;
+    }
+
+    if (removedIndex <= cameraReviewIndex) {
+      setCameraReviewIndex(Math.max(0, cameraReviewIndex - 1));
+    }
+  };
+
+  const openPhotoPreview = (uri: string) => {
+    setPhotoPreviewUri(uri);
+  };
+
+  const deletePhotoFromPreview = () => {
+    if (!photoPreviewUri) return;
+    removeDraftPhoto(photoPreviewUri);
+    setPhotoPreviewUri(null);
   };
 
   const takePhoto = async () => {
     if (!cameraRef.current) return;
+
     try {
       setIsCompressingPhoto(true);
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.6 });
+
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.6,
+      });
+
       const manipulated = await ImageManipulator.manipulateAsync(
         photo.uri,
         [{ resize: { width: 540 } }],
@@ -779,7 +970,11 @@ export default function PickupWorkflowScreen({
       setDraftPhotos((prev) => [...prev, manipulated.uri]);
     } catch (error) {
       console.error("Photo capture failed", error);
-      Alert.alert("Error7", "Failed to capture image");
+
+      Alert.alert(
+        pw.alerts.error,
+        pw.alerts.captureFailed,
+      );
     } finally {
       setIsCompressingPhoto(false);
     }
@@ -792,17 +987,19 @@ export default function PickupWorkflowScreen({
   const startRecording = async () => {
     try {
       await Audio.requestPermissionsAsync();
+
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
       });
 
-      const { recording: nextRecording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY,
-      );
+      const { recording: nextRecording } =
+        await Audio.Recording.createAsync(
+          Audio.RecordingOptionsPresets.HIGH_QUALITY,
+        );
 
       if (sound) {
-        await sound.unloadAsync().catch(() => { });
+        await sound.unloadAsync().catch(() => {});
         setSound(null);
         setIsPlaying(false);
       }
@@ -811,61 +1008,84 @@ export default function PickupWorkflowScreen({
       setAudioUri(null);
       setAudioDuration(null);
     } catch (error) {
-      Alert.alert("Error", "Could not start recording");
+      Alert.alert(
+        pw.alerts.error,
+        pw.alerts.couldNotStartRecording,
+      );
+
       console.error(error);
     }
   };
 
   const stopRecording = async () => {
     if (!recording) return;
+
     try {
       await recording.stopAndUnloadAsync();
+
       const uri = recording.getURI();
+
       setRecording(null);
 
       if (!uri) return;
 
       setAudioUri(uri);
-      const { sound: tempSound, status } = await Audio.Sound.createAsync(
-        { uri },
-        { shouldPlay: false },
-      );
+
+      const { sound: tempSound, status } =
+        await Audio.Sound.createAsync(
+          { uri },
+          { shouldPlay: false },
+        );
+
       const durationMillis =
         typeof (status as any)?.durationMillis === "number"
           ? (status as any).durationMillis
           : 0;
+
       setAudioDuration(Math.round(durationMillis / 1000));
+
       await tempSound.unloadAsync();
     } catch (error) {
-      Alert.alert("Error", "Could not finish recording");
+      Alert.alert(
+        pw.alerts.error,
+        pw.alerts.couldNotFinishRecording,
+      );
+
       console.error(error);
     }
   };
 
   const playAudio = async () => {
     if (!audioUri) return;
+
     try {
       if (!sound) {
-        const { sound: nextSound } = await Audio.Sound.createAsync(
-          { uri: audioUri },
-          { shouldPlay: true },
-        );
+        const { sound: nextSound } =
+          await Audio.Sound.createAsync(
+            { uri: audioUri },
+            { shouldPlay: true },
+          );
+
         setSound(nextSound);
         setIsPlaying(true);
 
         nextSound.setOnPlaybackStatusUpdate((status) => {
           if (!("isLoaded" in status) || !status.isLoaded) return;
+
           setIsPlaying(Boolean(status.isPlaying));
+
           if (status.didJustFinish) {
-            nextSound.unloadAsync().catch(() => { });
+            nextSound.unloadAsync().catch(() => {});
             setSound(null);
             setIsPlaying(false);
           }
         });
+
         return;
       }
 
       const status = await sound.getStatusAsync();
+
       if ("isPlaying" in status && status.isPlaying) {
         await sound.pauseAsync();
         setIsPlaying(false);
@@ -875,7 +1095,11 @@ export default function PickupWorkflowScreen({
       }
     } catch (error) {
       console.error(error);
-      Alert.alert("Playback error", "Unable to play the voice note.");
+
+      Alert.alert(
+        pw.alerts.playbackError,
+        pw.alerts.unablePlayVoice,
+      );
     }
   };
 
@@ -883,43 +1107,70 @@ export default function PickupWorkflowScreen({
     setAudioUri(null);
     setAudioDuration(null);
     setIsPlaying(false);
+
     if (sound) {
-      await sound.unloadAsync().catch(() => { });
+      await sound.unloadAsync().catch(() => {});
       setSound(null);
     }
   };
 
-  const addDraftAsCapturedItem = () => {
-    if (!selectedCatalogItem) {
-      Alert.alert("Select item", "Choose an item for these photos.");
-      return;
-    }
-    if (!draftPhotos.length) {
-      Alert.alert("Capture photos", "Take at least one photo first.");
-      return;
-    }
+  const commitCapturedItem = (item: CatalogItem, photos: string[]) => {
+    if (!photos.length) return;
 
     const nextIndex = scopeCounter + 1;
-    const scopeKey = `${selectedCatalogItem.sku || selectedCatalogItem._id}-${nextIndex}`;
+    const scopeKey = `${item.sku || item._id}-${nextIndex}`;
 
     setCapturedItems((prev) => [
       ...prev,
       {
         scopeKey,
-        itemId: selectedCatalogItem._id,
-        label: selectedCatalogItem.label,
-        price: selectedCatalogItem.price,
-        unit: selectedCatalogItem.unit,
-        type: selectedCatalogItem.type || selectedService,
-        sku: selectedCatalogItem.sku,
-        photos: [...draftPhotos],
+        itemId: item._id,
+        label: item.label,
+        price: item.price,
+        unit: item.unit,
+        type: item.type || selectedService,
+        sku: item.sku,
+        photos: [...photos],
       },
     ]);
+
     setScopeCounter(nextIndex);
     setDraftPhotos([]);
     setSelectedCatalogItemId(null);
     setSelectedCatalogItemOverride(null);
     setSearchQuery("");
+    setPendingCameraItem(null);
+  };
+
+  const confirmCameraPhotos = () => {
+    if (!draftPhotos.length || isCompressingPhoto) return;
+
+    if (pendingCameraItem) {
+      // Flow 2: Add Item was pressed before taking photos.
+      // Attach the newly confirmed photos to that selected item.
+      commitCapturedItem(pendingCameraItem, draftPhotos);
+    }
+
+    setCameraReviewVisible(false);
+    setCameraModalVisible(false);
+  };
+
+  const addDraftAsCapturedItem = async () => {
+    if (!selectedCatalogItem) {
+      Alert.alert(pw.alerts.selectItem, pw.alerts.chooseItem);
+      return;
+    }
+
+    if (!draftPhotos.length) {
+      // Flow 2: remember the selected item and open camera.
+      // The item is added automatically after photos are confirmed.
+      setPendingCameraItem(selectedCatalogItem);
+      await openCamera();
+      return;
+    }
+
+    // Flow 1: photos were captured first, then item was selected.
+    commitCapturedItem(selectedCatalogItem, draftPhotos);
   };
 
   const removeCapturedItem = (scopeKey: string) => {
@@ -931,50 +1182,254 @@ export default function PickupWorkflowScreen({
   const uriToBlob = (uri: string): Promise<Blob> =>
     new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
+
       xhr.onload = () => resolve(xhr.response);
-      xhr.onerror = () => reject(new Error("Failed to load file"));
+      xhr.onerror = () =>
+        reject(new Error(pw.alerts.fileLoadFailed));
+
       xhr.responseType = "blob";
       xhr.open("GET", uri, true);
       xhr.send(null);
     });
 
+
+  // const submitPickup = async () => {
+  //   Alert.alert(
+  //     pw.alerts.noItems,
+  //     pw.alerts.captureOneItem,
+  //   );
+  
+  //   if (!capturedItems.length) {
+  //     Alert.alert(
+  //       pw.alerts.noItems,
+  //       pw.alerts.captureOneItem,
+  //     );
+  //     return;
+  //   }
+
+  //   if (!locationCoords) {
+  //     Alert.alert(
+  //       pw.alerts.locationNotReady,
+  //       pw.alerts.locationStillUnavailable,
+  //     );
+  //     return;
+  //   }
+
+  //   if (user?._id) {
+  //     const isTripStarted = await checkIsTripStartedToday(user._id);
+
+  //     if (!isTripStarted) {
+  //       Alert.alert(
+  //         pw.alerts.tripNotStarted,
+  //         pw.alerts.startTripFirst,
+  //         [
+  //           {
+  //             text: pw.cancel,
+  //             style: "cancel",
+  //           },
+  //           {
+  //             text: pw.alerts.startTripNow,
+  //             onPress: () =>
+  //               router.push("/(rider)/(tabs)/dashboard"),
+  //           },
+  //         ],
+  //       );
+
+  //       return;
+  //     }
+  //   }
+
+  //   setSubmitting(true);
+
+  //   const form = new FormData();
+
+  //   form.append(
+  //     "items",
+  //     JSON.stringify(
+  //       capturedItems.map((item) => ({
+  //         itemId: item.itemId,
+  //         quantity: 1,
+  //         scopeKey: item.scopeKey,
+  //       })),
+  //     ),
+  //   );
+
+  //   form.append("location", JSON.stringify(locationCoords));
+
+  //   const isWeb = Platform.OS === "web";
+
+  //   for (const item of capturedItems) {
+  //     for (const photoUri of item.photos) {
+  //       const filename =
+  //         photoUri.split("/").pop() || `${item.scopeKey}.jpg`;
+
+  //       try {
+  //         if (isWeb) {
+  //           const blob = await uriToBlob(photoUri);
+
+  //           form.append(
+  //             `itemImages[${item.scopeKey}]`,
+  //             blob as any,
+  //             filename,
+  //           );
+  //         } else {
+  //           form.append(
+  //             `itemImages[${item.scopeKey}]`,
+  //             {
+  //               uri: photoUri,
+  //               name: filename,
+  //               type: "image/jpeg",
+  //             } as any,
+  //           );
+  //         }
+  //       } catch (error) {
+  //         console.error("Failed to attach image", error);
+  //       }
+  //     }
+  //   }
+
+  //   if (audioUri) {
+  //     const audioName = audioUri.split("/").pop() || "voice.m4a";
+
+  //     try {
+  //       if (isWeb) {
+  //         const blob = await uriToBlob(audioUri);
+
+  //         form.append("voice", blob as any, audioName);
+  //       } else {
+  //         form.append(
+  //           "voice",
+  //           {
+  //             uri: audioUri,
+  //             name: audioName,
+  //             type: "audio/m4a",
+  //           } as any,
+  //         );
+  //       }
+  //     } catch (error) {
+  //       console.error("Failed to attach voice", error);
+  //     }
+  //   }
+
+  //   try {
+  //     const res = await fetch(
+  //       `${API_URL}/rider/uploadFiles/${orderId}`,
+  //       {
+  //         method: "POST",
+  //         headers: {
+  //           Accept: "application/json",
+  //           "x-client-type": "mobile",
+  //         },
+  //         body: form,
+  //       },
+  //     );
+
+  //     const json = await res.json().catch(() => null);
+
+  //     if (!res.ok) {
+  //       throw new Error(
+  //         json?.message || `${pw.alerts.uploadFailed} (${res.status})`,
+  //       );
+  //     }
+
+  //     Alert.alert(
+  //       pw.alerts.success,
+  //       json?.message || pw.alerts.pickupCompleted,
+  //       [
+  //         {
+  //           text: "OK",
+  //           onPress: () =>
+  //             router.replace({
+  //               pathname: "/(rider)/(tabs)/tasks",
+  //               params: { completedOrderId: orderId },
+  //             }),
+  //         },
+  //       ],
+  //     );
+  //   } catch (error: any) {
+  //     Alert.alert(
+  //       pw.alerts.error,
+  //       error?.message || pw.alerts.uploadFailed,
+  //     );
+  //   } finally {
+  //     setSubmitting(false);
+  //   }
+  // };
+
+
   const submitPickup = async () => {
     if (!capturedItems.length) {
-      Alert.alert(
-        "No items",
-        "Capture at least one item before completing pickup.",
-      );
+      showAlert({
+        title: pw.alerts.noItems,
+        message: pw.alerts.captureOneItem,
+        variant: "warning",
+      });
       return;
     }
-
+  
     if (!locationCoords) {
-      Alert.alert(
-        "Location not ready",
-        "Location is still unavailable. Please enable it and wait a moment before completing pickup.",
-      );
+      showAlert({
+        title: pw.alerts.locationNotReady,
+        message: pw.alerts.locationStillUnavailable,
+        variant: "warning",
+      });
       return;
     }
-
+  
     if (user?._id) {
       const isTripStarted = await checkIsTripStartedToday(user._id);
+  
       if (!isTripStarted) {
-        Alert.alert(
-          "Trip / Shift Not Started 🛑",
-          "You cannot complete a pickup until you start your trip for today. Please go to the Dashboard to enter your starting Odometer reading.",
-          [
-            { text: "Cancel", style: "cancel" },
+        showAlert({
+          title: pw.alerts.tripNotStarted,
+          message: pw.alerts.startTripFirst,
+          variant: "warning",
+          buttons: [
             {
-              text: "Start Trip Now",
-              onPress: () => router.push("/(rider)/(tabs)/dashboard"),
+              text: pw.cancel,
+              style: "cancel",
             },
-          ]
-        );
+            {
+              text: pw.alerts.startTripNow,
+              style: "primary",
+              onPress: () =>
+                router.push("/(rider)/(tabs)/dashboard"),
+            },
+          ],
+        });
+  
         return;
       }
     }
+  
+    // Ask for confirmation before uploading.
+    showAlert({
+      title: t.alert.confirmation,
+      message: pw.confirmCompleteTask,
+      variant: "warning",
+      buttons: [
+        {
+          text: pw.alerts.cancel,
+          style: "cancel",
+        },
+        {
+          text: pw.alerts.confirm,
+          style: "primary",
+          onPress: async () => {
+            await completeTask();
+          },
+        },
+      ],
+    });
+    console.log("Clicked function")
+  };
 
+
+  const completeTask = async () => {
     setSubmitting(true);
+  
     const form = new FormData();
+  
     form.append(
       "items",
       JSON.stringify(
@@ -985,69 +1440,93 @@ export default function PickupWorkflowScreen({
         })),
       ),
     );
+  
     form.append("location", JSON.stringify(locationCoords));
-
+  
     const isWeb = Platform.OS === "web";
-
+  
     for (const item of capturedItems) {
       for (const photoUri of item.photos) {
-        const filename = photoUri.split("/").pop() || `${item.scopeKey}.jpg`;
+        const filename =
+          photoUri.split("/").pop() || `${item.scopeKey}.jpg`;
+  
         try {
           if (isWeb) {
             const blob = await uriToBlob(photoUri);
-            form.append(`itemImages[${item.scopeKey}]`, blob as any, filename);
+  
+            form.append(
+              `itemImages[${item.scopeKey}]`,
+              blob as any,
+              filename,
+            );
           } else {
-            form.append(`itemImages[${item.scopeKey}]`, {
-              uri: photoUri,
-              name: filename,
-              type: "image/jpeg",
-            } as any);
+            form.append(
+              `itemImages[${item.scopeKey}]`,
+              {
+                uri: photoUri,
+                name: filename,
+                type: "image/jpeg",
+              } as any,
+            );
           }
         } catch (error) {
           console.error("Failed to attach image", error);
         }
       }
     }
-
+  
     if (audioUri) {
       const audioName = audioUri.split("/").pop() || "voice.m4a";
+  
       try {
         if (isWeb) {
           const blob = await uriToBlob(audioUri);
+  
           form.append("voice", blob as any, audioName);
         } else {
-          form.append("voice", {
-            uri: audioUri,
-            name: audioName,
-            type: "audio/m4a",
-          } as any);
+          form.append(
+            "voice",
+            {
+              uri: audioUri,
+              name: audioName,
+              type: "audio/m4a",
+            } as any,
+          );
         }
       } catch (error) {
         console.error("Failed to attach voice", error);
       }
     }
-
+  
     try {
-      const res = await fetch(`${API_URL}/rider/uploadFiles/${orderId}`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "x-client-type": "mobile",
+      const res = await fetch(
+        `${API_URL}/rider/uploadFiles/${orderId}`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "x-client-type": "mobile",
+          },
+          body: form,
         },
-        body: form,
-      });
-
+      );
+  
       const json = await res.json().catch(() => null);
+  
       if (!res.ok) {
-        throw new Error(json?.message || `Upload failed (${res.status})`);
+        throw new Error(
+          json?.message || `${pw.alerts.uploadFailed} (${res.status})`,
+        );
       }
-
-      Alert.alert(
-        "Success",
-        json?.message || "Pickup completed successfully.",
-        [
+  
+      showAlert({
+        title: pw.alerts.success,
+        message: json?.message || pw.alerts.pickupCompleted,
+        variant: "success",
+        buttons: [
           {
             text: "OK",
+            style: "primary",
             onPress: () =>
               router.replace({
                 pathname: "/(rider)/(tabs)/tasks",
@@ -1055,9 +1534,13 @@ export default function PickupWorkflowScreen({
               }),
           },
         ],
-      );
+      });
     } catch (error: any) {
-      Alert.alert("Error122", error?.message || "Upload failed");
+      showAlert({
+        title: pw.alerts.error,
+        message: error?.message || pw.alerts.uploadFailed,
+        variant: "error",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -1068,23 +1551,30 @@ export default function PickupWorkflowScreen({
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background },
+      ]}
+    >
+    <AlertComponent/>
+
       <ScrollView
+        ref={pickupScrollRef}
+        scrollEnabled={!isCatalogListTouching}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 150,
+          paddingBottom: insets.bottom + 90,
         }}
         onScroll={({ nativeEvent }) => {
-          const nearBottom =
-            nativeEvent.layoutMeasurement.height +
-            nativeEvent.contentOffset.y >=
-            nativeEvent.contentSize.height - 180;
-          if (nearBottom) {
-            loadMoreItems();
-          }
+          // Track the parent screen position for search-field auto-scrolling.
+          // Pagination is handled only by the catalog list below.
+          pickupScrollOffsetRef.current = nativeEvent.contentOffset.y;
         }}
         scrollEventThrottle={200}
       >
+        {/* Header Pickup */}
         <View
           style={[
             styles.header,
@@ -1098,13 +1588,24 @@ export default function PickupWorkflowScreen({
             onPress={() => router.back()}
             style={styles.headerIcon}
           >
-            <Ionicons name="arrow-back" size={22} color={theme.text} />
+            <Ionicons
+              name="arrow-back"
+              size={22}
+              color={theme.text}
+            />
           </TouchableOpacity>
+
           <View style={styles.headerCenter}>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>
-              Pickup
+            <Text
+              style={[
+                styles.headerTitle,
+                { color: theme.text },
+              ]}
+            >
+              {pw.title}
             </Text>
           </View>
+
           <View style={styles.headerIcon} />
         </View>
 
@@ -1122,13 +1623,31 @@ export default function PickupWorkflowScreen({
                 gap: 10,
               }}
             >
-              <Ionicons name="checkmark-circle" size={24} color="#166534" />
+              <Ionicons
+                name="checkmark-circle"
+                size={24}
+                color="#166534"
+              />
+
               <View style={{ flex: 1 }}>
-                <Text style={{ color: "#166534", fontSize: 14, fontWeight: "800" }}>
-                  Pickup Completed ✓
+                <Text
+                  style={{
+                    color: "#166534",
+                    fontSize: 14,
+                    fontWeight: "800",
+                  }}
+                >
+                  {pw.completed}
                 </Text>
-                <Text style={{ color: "#15803D", fontSize: 12, marginTop: 2 }}>
-                  This pickup has been processed. Items and details are viewable in read-only mode.
+
+                <Text
+                  style={{
+                    color: "#15803D",
+                    fontSize: 12,
+                    marginTop: 2,
+                  }}
+                >
+                  {pw.readOnlyMessage} 
                 </Text>
               </View>
             </View>
@@ -1137,23 +1656,43 @@ export default function PickupWorkflowScreen({
           <View
             style={[
               styles.orderCard,
-              { backgroundColor: theme.card, borderColor: theme.border },
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+              },
             ]}
           >
-            <Text style={[styles.orderCode, { color: theme.text }]}>
-              {pickup?.Name || "Pickup details"}
+            <Text
+              style={[
+                styles.orderCode,
+                { color: theme.text },
+              ]}
+            >
+              {pickup?.Name || pw.pickupDetails}
             </Text>
 
             {(() => {
               const slotInfo = getPickupSlotAndDelayInfo(pickup);
-              if (!slotInfo.slotText && !slotInfo.isDelayed) return null;
+
+              if (!slotInfo.slotText && !slotInfo.isDelayed) {
+                return null;
+              }
+
               return (
                 <View
                   style={{
                     backgroundColor: slotInfo.isDelayed
-                      ? (isDark ? "#3B0707" : "#FEF2F2")
-                      : (isDark ? "#1E293B" : "#F0FDF4"),
-                    borderColor: slotInfo.isDelayed ? "#FCA5A5" : (isDark ? "#334155" : "#BBF7D0"),
+                      ? isDark
+                        ? "#3B0707"
+                        : "#FEF2F2"
+                      : isDark
+                        ? "#1E293B"
+                        : "#F0FDF4",
+                    borderColor: slotInfo.isDelayed
+                      ? "#FCA5A5"
+                      : isDark
+                        ? "#334155"
+                        : "#BBF7D0",
                     borderWidth: 1,
                     borderRadius: 12,
                     padding: 12,
@@ -1162,40 +1701,112 @@ export default function PickupWorkflowScreen({
                     gap: 6,
                   }}
                 >
-                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
                       <Ionicons
                         name="time-outline"
                         size={16}
-                        color={slotInfo.isDelayed ? "#DC2626" : "#16A34A"}
+                        color={
+                          slotInfo.isDelayed ? "#DC2626" : "#16A34A"
+                        }
                       />
-                      <Text style={{ fontSize: 13, fontWeight: "800", color: slotInfo.isDelayed ? "#DC2626" : "#15803D" }}>
-                        Scheduled Pickup Slot
+
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: "800",
+                          color: slotInfo.isDelayed
+                            ? "#DC2626"
+                            : "#15803D",
+                        }}
+                      >
+                        {pw.scheduledSlot}
                       </Text>
                     </View>
+
                     {slotInfo.isDelayed && (
-                      <View style={{ backgroundColor: "#DC2626", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 }}>
-                        <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "900" }}>
-                          {slotInfo.delayText || "DELAYED"}
+                      <View
+                        style={{
+                          backgroundColor: "#DC2626",
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          borderRadius: 12,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: "#FFFFFF",
+                            fontSize: 10,
+                            fontWeight: "900",
+                          }}
+                        >
+                          {slotInfo.delayText || pw.delayed}
                         </Text>
                       </View>
                     )}
                   </View>
 
-                  <Text style={{ fontSize: 14, fontWeight: "700", color: theme.text }}>
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: "700",
+                      color: theme.text,
+                    }}
+                  >
                     {slotInfo.slotText}
                   </Text>
 
                   {slotInfo.isDelayed && (
                     <View style={{ marginTop: 2, gap: 4 }}>
-                      {slotInfo.originalSlotText && slotInfo.revisedSlotText && slotInfo.originalSlotText !== slotInfo.revisedSlotText && (
-                        <Text style={{ fontSize: 11, color: "#991B1B" }}>
-                          Original Slot: <Text style={{ textDecorationLine: "line-through" }}>{slotInfo.originalSlotText}</Text> ➜ Revised: <Text style={{ fontWeight: "800" }}>{slotInfo.revisedSlotText}</Text>
-                        </Text>
-                      )}
+                      {slotInfo.originalSlotText &&
+                        slotInfo.revisedSlotText &&
+                        slotInfo.originalSlotText !==
+                          slotInfo.revisedSlotText && (
+                          <Text
+                            style={{
+                              fontSize: 11,
+                              color: "#991B1B",
+                            }}
+                          >
+                            {pw.originalSlot}:{" "}
+                            <Text
+                              style={{
+                                textDecorationLine: "line-through",
+                              }}
+                            >
+                              {slotInfo.originalSlotText}
+                            </Text>
+                            {" ➜ "}
+                            {pw.revised}:{" "}
+                            <Text style={{ fontWeight: "800" }}>
+                              {slotInfo.revisedSlotText}
+                            </Text>
+                          </Text>
+                        )}
+
                       {slotInfo.reason && (
-                        <Text style={{ fontSize: 11, color: "#991B1B" }}>
-                          Reason for delay: <Text style={{ fontWeight: "700" }}>{slotInfo.reason}</Text>
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: "#991B1B",
+                          }}
+                        >
+                          {pw.delayReason}:{" "}
+                          <Text style={{ fontWeight: "700" }}>
+                            {slotInfo.reason}
+                          </Text>
                         </Text>
                       )}
                     </View>
@@ -1205,71 +1816,143 @@ export default function PickupWorkflowScreen({
             })()}
 
             <View style={styles.actionGrid}>
-              {/* ROW 1: Quick Communication & Navigation */}
               <View style={styles.actionRowPrimary}>
                 <TouchableOpacity
-                  style={[styles.primaryActionBtn, { backgroundColor: theme.primarySoft }]}
+                  style={[
+                    styles.primaryActionBtn,
+                    { backgroundColor: theme.primarySoft },
+                  ]}
                   onPress={handleCall}
                   disabled={!pickup?.Contact}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="call-outline" size={18} color={theme.primary} />
-                  <Text style={[styles.primaryActionText, { color: theme.primary }]}>Call</Text>
+                  <Ionicons
+                    name="call-outline"
+                    size={18}
+                    color={theme.primary}
+                  />
+
+                  <Text
+                    style={[
+                      styles.primaryActionText,
+                      { color: theme.primary },
+                    ]}
+                  >
+                    {pw.call} 
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.primaryActionBtn, { backgroundColor: "#DCFCE7" }]}
+                  style={[
+                    styles.primaryActionBtn,
+                    { backgroundColor: "#DCFCE7" },
+                  ]}
                   onPress={handleWhatsApp}
                   disabled={!pickup?.Contact}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="logo-whatsapp" size={18} color="#166534" />
-                  <Text style={[styles.primaryActionText, { color: "#166534" }]}>WhatsApp</Text>
+                  <Ionicons
+                    name="logo-whatsapp"
+                    size={18}
+                    color="#166534"
+                  />
+
+                  <Text
+                    style={[
+                      styles.primaryActionText,
+                      { color: "#166534" },
+                    ]}
+                  >
+                    {pw.whatsApp}
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.primaryActionBtn, { backgroundColor: "#DBEAFE" }]}
+                  style={[
+                    styles.primaryActionBtn,
+                    { backgroundColor: "#DBEAFE" },
+                  ]}
                   onPress={() =>
                     openMapsNavigation(
-                      pickup?.pickupLocation?.latitude || pickup?.deliveryLocation?.latitude || locationCoords?.latitude,
-                      pickup?.pickupLocation?.longitude || pickup?.deliveryLocation?.longitude || locationCoords?.longitude,
+                      pickup?.pickupLocation?.latitude ||
+                        pickup?.deliveryLocation?.latitude ||
+                        locationCoords?.latitude,
+                      pickup?.pickupLocation?.longitude ||
+                        pickup?.deliveryLocation?.longitude ||
+                        locationCoords?.longitude,
                       pickup?.Address,
                       pickup?.Name,
                     )
                   }
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="navigate-outline" size={18} color="#1E40AF" />
-                  <Text style={[styles.primaryActionText, { color: "#1E40AF" }]}>Navigate</Text>
+                  <Ionicons
+                    name="navigate-outline"
+                    size={18}
+                    color="#1E40AF"
+                  />
+
+                  <Text
+                    style={[
+                      styles.primaryActionText,
+                      { color: "#1E40AF" },
+                    ]}
+                  >
+                    {pw.navigate}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
-              {/* ROW 2: Task Status Actions */}
               <View style={styles.actionRowSecondary}>
                 <TouchableOpacity
                   style={[
                     styles.secondaryActionBtn,
                     {
-                      backgroundColor: isPickupCompleted ? (isDark ? "#1E293B" : "#F1F5F9") : (isDark ? "#332900" : "#FEF3C7"),
-                      borderColor: isPickupCompleted ? theme.border : (isDark ? "#78350F" : "#FDE68A"),
+                      backgroundColor: isPickupCompleted
+                        ? isDark
+                          ? "#1E293B"
+                          : "#F1F5F9"
+                        : isDark
+                          ? "#332900"
+                          : "#FEF3C7",
+                      borderColor: isPickupCompleted
+                        ? theme.border
+                        : isDark
+                          ? "#78350F"
+                          : "#FDE68A",
                     },
                   ]}
                   onPress={openReschedulePicker}
-                  disabled={isPickupCompleted || rescheduleSubmitting}
+                  disabled={
+                    isPickupCompleted || rescheduleSubmitting
+                  }
                   activeOpacity={0.8}
                 >
                   <Ionicons
                     name="calendar-outline"
                     size={16}
-                    color={isPickupCompleted ? theme.subText : (isDark ? "#FBBF24" : "#B45309")}
+                    color={
+                      isPickupCompleted
+                        ? theme.subText
+                        : isDark
+                          ? "#FBBF24"
+                          : "#B45309"
+                    }
                   />
+
                   <Text
                     style={[
                       styles.secondaryActionText,
-                      { color: isPickupCompleted ? theme.subText : (isDark ? "#FBBF24" : "#B45309") },
+                      {
+                        color: isPickupCompleted
+                          ? theme.subText
+                          : isDark
+                            ? "#FBBF24"
+                            : "#B45309",
+                      },
                     ]}
                   >
-                    Reschedule
+                    {pw.reschedule}
                   </Text>
                 </TouchableOpacity>
 
@@ -1277,8 +1960,18 @@ export default function PickupWorkflowScreen({
                   style={[
                     styles.secondaryActionBtn,
                     {
-                      backgroundColor: isPickupCompleted ? (isDark ? "#1E293B" : "#F1F5F9") : (isDark ? "#3B0707" : "#FEE2E2"),
-                      borderColor: isPickupCompleted ? theme.border : (isDark ? "#991B1B" : "#FCA5A5"),
+                      backgroundColor: isPickupCompleted
+                        ? isDark
+                          ? "#1E293B"
+                          : "#F1F5F9"
+                        : isDark
+                          ? "#3B0707"
+                          : "#FEE2E2",
+                      borderColor: isPickupCompleted
+                        ? theme.border
+                        : isDark
+                          ? "#991B1B"
+                          : "#FCA5A5",
                     },
                   ]}
                   onPress={handleCancelPress}
@@ -1288,31 +1981,55 @@ export default function PickupWorkflowScreen({
                   <Ionicons
                     name="close-outline"
                     size={16}
-                    color={isPickupCompleted ? theme.subText : (isDark ? "#F87171" : "#991B1B")}
+                    color={
+                      isPickupCompleted
+                        ? theme.subText
+                        : isDark
+                          ? "#F87171"
+                          : "#991B1B"
+                    }
                   />
+
                   <Text
                     style={[
                       styles.secondaryActionText,
-                      { color: isPickupCompleted ? theme.subText : (isDark ? "#F87171" : "#991B1B") },
+                      {
+                        color: isPickupCompleted
+                          ? theme.subText
+                          : isDark
+                            ? "#F87171"
+                            : "#991B1B",
+                      },
                     ]}
                   >
-                    Cancel
+                    {pw.cancel}
                   </Text>
                 </TouchableOpacity>
               </View>
             </View>
           </View>
+          
+{/* Captured Photos And Handling */}
 
           <View
             style={[
               styles.card,
-              { backgroundColor: theme.card, borderColor: theme.border },
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+              },
             ]}
           >
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                1. Capture Item Photos
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: theme.text },
+                ]}
+              >
+                {pw.captureItemPhotos} 
               </Text>
+
               <TouchableOpacity
                 onPress={openCamera}
                 style={[
@@ -1320,8 +2037,15 @@ export default function PickupWorkflowScreen({
                   { backgroundColor: theme.primary },
                 ]}
               >
-                <Ionicons name="camera-outline" size={16} color="#fff" />
-                <Text style={styles.inlinePrimaryBtnText}>Open Camera</Text>
+                <Ionicons
+                  name="camera-outline"
+                  size={16}
+                  color="#fff"
+                />
+
+                <Text style={styles.inlinePrimaryBtnText}>
+                  {pw.openCamera}
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -1329,7 +2053,9 @@ export default function PickupWorkflowScreen({
               style={[
                 styles.captureBox,
                 {
-                  backgroundColor: isDark ? theme.primarySoft : "#F7FBFA",
+                  backgroundColor: isDark
+                    ? theme.primarySoft
+                    : "#F7FBFA",
                   borderColor: theme.border,
                 },
               ]}
@@ -1339,23 +2065,39 @@ export default function PickupWorkflowScreen({
                 size={22}
                 color={theme.primaryDark}
               />
-              <Text style={[styles.captureText, { color: theme.text }]}>
+
+              <Text
+                style={[
+                  styles.captureText,
+                  { color: theme.text },
+                ]}
+              >
                 {draftPhotos.length
-                  ? `${draftPhotos.length} photo${draftPhotos.length > 1 ? "s" : ""} ready`
-                  : "No photos captured yet"}
+                  ? pw.photosReady.replace(
+                      "{count}",
+                      String(draftPhotos.length),
+                    )
+                  : pw.noPhotos}
               </Text>
             </View>
 
             {isCompressingPhoto ? (
               <View style={styles.compressingRow}>
-                <ActivityIndicator size="small" color={theme.primary} />
+                <ActivityIndicator
+                  size="small"
+                  color={theme.primary}
+                />
+
                 <Text
                   style={[
                     styles.helper,
-                    { color: theme.subText, marginTop: 0 },
+                    {
+                      color: theme.subText,
+                      marginTop: 0,
+                    },
                   ]}
                 >
-                  Compressing photo...
+                  {pw.compressingPhoto}
                 </Text>
               </View>
             ) : null}
@@ -1368,23 +2110,39 @@ export default function PickupWorkflowScreen({
               >
                 {draftPhotos.map((uri) => (
                   <View key={uri} style={styles.previewWrap}>
-                    <Image source={{ uri }} style={styles.previewImage} />
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => openPhotoPreview(uri)}
+                    >
+                      <Image
+                        source={{ uri }}
+                        style={styles.previewImage}
+                      />
+                    </TouchableOpacity>
+
                     <TouchableOpacity
                       style={styles.previewDelete}
                       onPress={() => removeDraftPhoto(uri)}
                     >
-                      <Ionicons name="close" size={14} color="#fff" />
+                      <Ionicons
+                        name="close"
+                        size={14}
+                        color="#fff"
+                      />
                     </TouchableOpacity>
                   </View>
                 ))}
               </ScrollView>
             )}
           </View>
-
+{/* Customer Item */}
           <View
             style={[
               styles.card,
-              { backgroundColor: theme.card, borderColor: theme.border },
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+              },
             ]}
           >
             {customerItems && customerItemsCollapsed && (
@@ -1402,7 +2160,7 @@ export default function PickupWorkflowScreen({
                     fontWeight: "700",
                   }}
                 >
-                  Show
+                  {pw.show}
                 </Text>
               </TouchableOpacity>
             )}
@@ -1410,8 +2168,13 @@ export default function PickupWorkflowScreen({
             {customerItems && !customerItemsCollapsed && (
               <View style={{ marginBottom: 20 }}>
                 <View style={styles.sectionHeader}>
-                  <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                    Customer Items
+                  <Text
+                    style={[
+                      styles.sectionTitle,
+                      { color: theme.text },
+                    ]}
+                  >
+                    {pw.customerItems}
                   </Text>
 
                   <TouchableOpacity
@@ -1424,13 +2187,25 @@ export default function PickupWorkflowScreen({
                         fontSize: 13,
                       }}
                     >
-                      Hide
+                      {pw.hide}
                     </Text>
                   </TouchableOpacity>
                 </View>
 
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 12 }}>
-                  <Ionicons name="sparkles" size={14} color={theme.primary} />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    marginBottom: 12,
+                  }}
+                >
+                  <Ionicons
+                    name="sparkles"
+                    size={14}
+                    color={theme.primary}
+                  />
+
                   <Text
                     style={[
                       styles.helper,
@@ -1442,89 +2217,137 @@ export default function PickupWorkflowScreen({
                       },
                     ]}
                   >
-                    Tap any item below to snap photo & add it to pickup:
+                    {pw.tapCustomerItem}
                   </Text>
                 </View>
 
                 <View style={{ gap: 10 }}>
-                  {pickup?.items?.map((item: any, index: number) => {
-                    const targetId = typeof item.itemId === "object" ? item.itemId?._id : item.itemId;
-                    const addedCount = capturedItems.filter(
-                      (ci) =>
-                        (targetId && ci.itemId === targetId) ||
-                        ci.label?.toLowerCase().trim() === item.label?.toLowerCase().trim()
-                    ).length;
+                  {pickup?.items?.map(
+                    (item: any, index: number) => {
+                      const targetId =
+                        typeof item.itemId === "object"
+                          ? item.itemId?._id
+                          : item.itemId;
 
-                    const isItemAdded = addedCount > 0;
+                      const addedCount = capturedItems.filter(
+                        (ci) =>
+                          (targetId && ci.itemId === targetId) ||
+                          ci.label?.toLowerCase().trim() ===
+                            item.label?.toLowerCase().trim(),
+                      ).length;
 
-                    return (
-                      <TouchableOpacity
-                        key={`${targetId || item.label}-${index}`}
-                        activeOpacity={isItemAdded ? 1 : 0.8}
-                        disabled={isItemAdded}
-                        style={[
-                          styles.capturedCard,
-                          {
-                            backgroundColor: isItemAdded
-                              ? (isDark ? "#064E3B20" : "#ECFDF5")
-                              : (isDark ? "#1E293B" : "#F8FAFC"),
-                            borderColor: isItemAdded
-                              ? "#10B981"
-                              : theme.border,
-                            borderWidth: isItemAdded ? 1.5 : 1,
-                          },
-                        ]}
-                        onPress={() => !isItemAdded && handleSelectCustomerItem(item)}
-                      >
-                        <Image
-                          source={{
-                            uri:
-                              item.itemId?.images?.[0]?.url ||
-                              "https://via.placeholder.com/80?text=Item",
-                          }}
-                          style={styles.capturedThumb}
-                        />
+                      const isItemAdded = addedCount > 0;
 
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <Text style={[styles.itemTitle, { color: theme.text }]}>
-                            {item.label}
-                          </Text>
+                      return (
+                        <TouchableOpacity
+                          key={`${targetId || item.label}-${index}`}
+                          activeOpacity={isItemAdded ? 1 : 0.8}
+                          disabled={isItemAdded}
+                          style={[
+                            styles.capturedCard,
+                            {
+                              backgroundColor: isItemAdded
+                                ? isDark
+                                  ? "#064E3B20"
+                                  : "#ECFDF5"
+                                : isDark
+                                  ? "#1E293B"
+                                  : "#F8FAFC",
+                              borderColor: isItemAdded
+                                ? "#10B981"
+                                : theme.border,
+                              borderWidth: isItemAdded ? 1.5 : 1,
+                            },
+                          ]}
+                          onPress={() =>
+                            !isItemAdded &&
+                            handleSelectCustomerItem(item)
+                          }
+                        >
+                          <Image
+                            source={{
+                              uri:
+                                item.itemId?.images?.[0]?.url ||
+                                "https://via.placeholder.com/80?text=Item",
+                            }}
+                            style={styles.capturedThumb}
+                          />
 
-                          <Text style={[styles.itemMeta, { color: theme.subText }]}>
-                            Qty: {item.quantity || 1}
-                          </Text>
-                        </View>
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <Text
+                              style={[
+                                styles.itemTitle,
+                                { color: theme.text },
+                              ]}
+                            >
+                              {item.label}
+                            </Text>
 
-                        {isItemAdded ? (
-                          <View style={styles.completedItemBadge}>
-                            <Ionicons name="checkmark-circle" size={18} color="#15803D" />
-                            <Text style={styles.completedItemBadgeText}>Added</Text>
+                            <Text
+                              style={[
+                                styles.itemMeta,
+                                { color: theme.subText },
+                              ]}
+                            >
+                              {pw.quantity}: {item.quantity || 1}
+                            </Text>
                           </View>
-                        ) : (
-                          <View
-                            style={[
-                              styles.customerItemActionBtn,
-                              { backgroundColor: theme.primary },
-                            ]}
-                          >
-                            <Ionicons name="camera" size={15} color="#FFFFFF" />
-                            <Text style={styles.customerItemActionBtnText}>Add</Text>
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
+
+                          {isItemAdded ? (
+                            <View style={styles.completedItemBadge}>
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={18}
+                                color="#15803D"
+                              />
+
+                              <Text
+                                style={styles.completedItemBadgeText}
+                              >
+                                {pw.added}
+                              </Text>
+                            </View>
+                          ) : (
+                            <View
+                              style={[
+                                styles.customerItemActionBtn,
+                                { backgroundColor: theme.primary },
+                              ]}
+                            >
+                              <Ionicons
+                                name="camera"
+                                size={15}
+                                color="#FFFFFF"
+                              />
+
+                              <Text
+                                style={styles.customerItemActionBtnText}
+                              >
+                                {pw.add}
+                              </Text>
+                            </View>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    },
+                  )}
                 </View>
               </View>
             )}
 
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              Select Item
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: theme.text },
+              ]}
+            >
+              {pw.selectItem}
             </Text>
 
             <View style={styles.serviceGrid}>
               {SERVICE_OPTIONS.map((service) => {
                 const active = service.slug === selectedService;
+
                 return (
                   <TouchableOpacity
                     key={service.slug}
@@ -1534,9 +2357,11 @@ export default function PickupWorkflowScreen({
                         backgroundColor: active
                           ? theme.primary
                           : isDark
-                          ? "#1E293B"
-                          : "#F8FAFC",
-                        borderColor: active ? theme.primary : theme.border,
+                            ? "#1E293B"
+                            : "#F8FAFC",
+                        borderColor: active
+                          ? theme.primary
+                          : theme.border,
                       },
                     ]}
                     onPress={() => {
@@ -1551,6 +2376,7 @@ export default function PickupWorkflowScreen({
                       size={18}
                       color={active ? "#fff" : theme.primary}
                     />
+
                     <Text
                       style={[
                         styles.serviceTabText,
@@ -1561,7 +2387,7 @@ export default function PickupWorkflowScreen({
                       ]}
                       numberOfLines={1}
                     >
-                      {service.label}
+                      {pw.services[service.labelKey]}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1569,6 +2395,8 @@ export default function PickupWorkflowScreen({
             </View>
 
             <View
+              ref={searchInputContainerRef}
+              collapsable={false}
               style={[
                 styles.searchInputWrap,
                 {
@@ -1577,29 +2405,93 @@ export default function PickupWorkflowScreen({
                 },
               ]}
             >
-              <Ionicons name="search-outline" size={18} color={theme.subText} />
+              <Ionicons
+                name="search-outline"
+                size={18}
+                color={theme.subText}
+              />
+
               <TextInput
+                ref={searchInputRef}
                 value={searchQuery}
+                onFocus={() => {
+                  // Bring the search field above the keyboard if it was below
+                  // the current viewport.
+                  requestAnimationFrame(() => {
+                    const searchInput = searchInputContainerRef.current;
+                    const pickupScroll = pickupScrollRef.current;
+
+                    if (!searchInput || !pickupScroll) return;
+
+                    // Measure both views in window coordinates. This avoids
+                    // relying on ScrollView's internal getInnerViewRef API.
+                    searchInput.measureInWindow((_searchX, searchY) => {
+                      pickupScroll.measureInWindow((_scrollX, scrollY) => {
+                        const searchYInsideViewport = searchY - scrollY;
+                        const targetY =
+                          pickupScrollOffsetRef.current +
+                          searchYInsideViewport -
+                          24;
+
+                        pickupScroll.scrollTo({
+                          y: Math.max(0, targetY),
+                          animated: true,
+                        });
+                      });
+                    });
+                  });
+                }}
                 onChangeText={setSearchQuery}
-                placeholder="Search item (e.g. Shoes)"
+                placeholder={pw.searchItem}
                 placeholderTextColor={theme.subText}
-                style={[styles.searchInput, { color: theme.text }]}
+                style={[
+                  styles.searchInput,
+                  { color: theme.text },
+                ]}
               />
             </View>
 
-            <View style={{ gap: 10, marginTop: 14 }}>
+            <ScrollView
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator
+              style={styles.catalogListScroll}
+              contentContainerStyle={styles.catalogListContent}
+              onTouchStart={() => setIsCatalogListTouching(true)}
+              onTouchEnd={() => setIsCatalogListTouching(false)}
+              onTouchCancel={() => setIsCatalogListTouching(false)}
+              onScroll={({ nativeEvent }) => {
+                const nearListBottom =
+                  nativeEvent.layoutMeasurement.height +
+                    nativeEvent.contentOffset.y >=
+                  nativeEvent.contentSize.height - 80;
+                if (nearListBottom) loadMoreItems();
+              }}
+              scrollEventThrottle={200}
+            >
               {!searchQuery.trim() ? null : currentService.loading &&
                 currentService.page === 0 ? (
-                <Text style={[styles.helper, { color: theme.subText }]}>
-                  Loading items...
+                <Text
+                  style={[
+                    styles.helper,
+                    { color: theme.subText },
+                  ]}
+                >
+                  {pw.loadingItems}
                 </Text>
               ) : filteredItems.length === 0 ? (
-                <Text style={[styles.helper, { color: theme.subText }]}>
-                  No items found.
+                <Text
+                  style={[
+                    styles.helper,
+                    { color: theme.subText },
+                  ]}
+                >
+                  {pw.noItemsFound}
                 </Text>
               ) : (
-                filteredItems.slice(0, 10).map((item) => {
+                filteredItems.map((item) => {
                   const active = item._id === selectedCatalogItemId;
+
                   return (
                     <TouchableOpacity
                       key={item._id}
@@ -1609,10 +2501,14 @@ export default function PickupWorkflowScreen({
                           backgroundColor: active
                             ? theme.primarySoft
                             : theme.background,
-                          borderColor: active ? theme.primary : theme.border,
+                          borderColor: active
+                            ? theme.primary
+                            : theme.border,
                         },
                       ]}
-                      onPress={() => setSelectedCatalogItemId(item._id)}
+                      onPress={() =>
+                        setSelectedCatalogItemId(item._id)
+                      }
                     >
                       <Image
                         source={{
@@ -1622,17 +2518,28 @@ export default function PickupWorkflowScreen({
                         }}
                         style={styles.itemThumb}
                       />
+
                       <View style={{ flex: 1 }}>
-                        <Text style={[styles.itemTitle, { color: theme.text }]}>
+                        <Text
+                          style={[
+                            styles.itemTitle,
+                            { color: theme.text },
+                          ]}
+                        >
                           {item.label}
                         </Text>
+
                         <Text
-                          style={[styles.itemMeta, { color: theme.subText }]}
+                          style={[
+                            styles.itemMeta,
+                            { color: theme.subText },
+                          ]}
                         >
                           {item.sku || item.type || selectedService} •{" "}
                           {formatCurrency(item.price)}
                         </Text>
                       </View>
+
                       {active ? (
                         <Ionicons
                           name="checkmark-circle"
@@ -1644,43 +2551,66 @@ export default function PickupWorkflowScreen({
                   );
                 })
               )}
-            </View>
+            </ScrollView>
 
             <TouchableOpacity
               onPress={addDraftAsCapturedItem}
-              disabled={!draftPhotos.length || !selectedCatalogItem}
+              disabled={!selectedCatalogItem}
               style={[
                 styles.saveItemBtn,
                 {
-                  backgroundColor:
-                    !draftPhotos.length || !selectedCatalogItem
-                      ? theme.muted
-                      : theme.primary,
+                  backgroundColor: !selectedCatalogItem
+                    ? theme.muted
+                    : theme.primary,
                 },
               ]}
             >
-              <Text style={styles.saveItemBtnText}>Add Item</Text>
+              <Text style={styles.saveItemBtnText}>
+                {pw.addItem}
+              </Text>
             </TouchableOpacity>
           </View>
 
           <View
             style={[
               styles.card,
-              { backgroundColor: theme.card, borderColor: theme.border },
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+              },
             ]}
           >
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                Summary
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: theme.text },
+                ]}
+              >
+                {pw.summary}
               </Text>
-              <Text style={[styles.countText, { color: theme.subText }]}>
-                {totalItems} item{totalItems === 1 ? "" : "s"}
+
+              <Text
+                style={[
+                  styles.countText,
+                  { color: theme.subText },
+                ]}
+              >
+                {pw.itemCount.replace(
+                  "{count}",
+                  String(totalItems),
+                )}
               </Text>
             </View>
 
             {capturedItems.length === 0 ? (
-              <Text style={[styles.helper, { color: theme.subText }]}>
-                No items added
+              <Text
+                style={[
+                  styles.helper,
+                  { color: theme.subText },
+                ]}
+              >
+                {pw.noItemsAdded}
               </Text>
             ) : (
               <View style={{ gap: 12 }}>
@@ -1699,19 +2629,36 @@ export default function PickupWorkflowScreen({
                       source={{ uri: item.photos[0] }}
                       style={styles.capturedThumb}
                     />
+
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.itemTitle, { color: theme.text }]}>
+                      <Text
+                        style={[
+                          styles.itemTitle,
+                          { color: theme.text },
+                        ]}
+                      >
                         {item.label}
                       </Text>
-                      <Text style={[styles.itemMeta, { color: theme.subText }]}>
-                        {item.photos.length} photo
-                        {item.photos.length > 1 ? "s" : ""} •{" "}
-                        {formatCurrency(item.price)}
+
+                      <Text
+                        style={[
+                          styles.itemMeta,
+                          { color: theme.subText },
+                        ]}
+                      >
+                        {pw.photoCount.replace(
+                          "{count}",
+                          String(item.photos.length),
+                        )}{" "}
+                        • {formatCurrency(item.price)}
                       </Text>
                     </View>
+
                     <TouchableOpacity
                       style={styles.deleteIconBtn}
-                      onPress={() => removeCapturedItem(item.scopeKey)}
+                      onPress={() =>
+                        removeCapturedItem(item.scopeKey)
+                      }
                     >
                       <Ionicons
                         name="trash-outline"
@@ -1728,12 +2675,21 @@ export default function PickupWorkflowScreen({
           <View
             style={[
               styles.card,
-              { backgroundColor: theme.card, borderColor: theme.border },
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+              },
             ]}
           >
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              Voice Instructions
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: theme.text },
+              ]}
+            >
+              {pw.voiceInstructions}
             </Text>
+
             <View
               style={[
                 styles.voiceRow,
@@ -1747,7 +2703,11 @@ export default function PickupWorkflowScreen({
                 onPress={recording ? stopRecording : startRecording}
                 style={[
                   styles.recordBtn,
-                  { backgroundColor: recording ? theme.danger : theme.primary },
+                  {
+                    backgroundColor: recording
+                      ? theme.danger
+                      : theme.primary,
+                  },
                 ]}
               >
                 <Ionicons
@@ -1758,13 +2718,27 @@ export default function PickupWorkflowScreen({
               </TouchableOpacity>
 
               <View style={{ flex: 1 }}>
-                <Text style={[styles.audioTime, { color: theme.text }]}>
+                <Text
+                  style={[
+                    styles.audioTime,
+                    { color: theme.text },
+                  ]}
+                >
                   {audioUri
-                    ? `${formatDuration(audioDuration)} recorded`
-                    : "No voice note"}
+                    ? pw.recordedDuration.replace(
+                        "{duration}",
+                        formatDuration(audioDuration),
+                      )
+                    : pw.noVoiceNote}
                 </Text>
-                <Text style={[styles.helper, { color: theme.subText }]}>
-                  Optional note for the processing team.
+
+                <Text
+                  style={[
+                    styles.helper,
+                    { color: theme.subText },
+                  ]}
+                >
+                  {pw.optionalVoiceNote}
                 </Text>
               </View>
 
@@ -1776,7 +2750,9 @@ export default function PickupWorkflowScreen({
                 <Ionicons
                   name={isPlaying ? "pause" : "play"}
                   size={18}
-                  color={audioUri ? theme.primaryDark : theme.muted}
+                  color={
+                    audioUri ? theme.primaryDark : theme.muted
+                  }
                 />
               </TouchableOpacity>
 
@@ -1788,7 +2764,9 @@ export default function PickupWorkflowScreen({
                 <Ionicons
                   name="trash-outline"
                   size={18}
-                  color={audioUri ? theme.danger : theme.muted}
+                  color={
+                    audioUri ? theme.danger : theme.muted
+                  }
                 />
               </TouchableOpacity>
             </View>
@@ -1807,24 +2785,38 @@ export default function PickupWorkflowScreen({
         ]}
       >
         <View>
-          <Text style={[styles.footerMeta, { color: theme.subText }]}>
-            Total Items: {totalItems}
+          <Text
+            style={[
+              styles.footerMeta,
+              { color: theme.subText },
+            ]}
+          >
+            {pw.totalItems}: {totalItems}
           </Text>
-          <Text style={[styles.footerAmount, { color: theme.text }]}>
+
+          <Text
+            style={[
+              styles.footerAmount,
+              { color: theme.text },
+            ]}
+          >
             {formatCurrency(totalAmount)}
           </Text>
         </View>
 
         <TouchableOpacity
           onPress={submitPickup}
-          disabled={isPickupCompleted || !capturedItems.length || submitting}
+          disabled={
+            isPickupCompleted ||
+            !capturedItems.length ||
+            submitting
+          } 
           style={[
             styles.completeBtn,
             {
-              backgroundColor:
-                isPickupCompleted
-                  ? "#94A3B8"
-                  : !capturedItems.length || submitting
+              backgroundColor: isPickupCompleted
+                ? "#94A3B8"
+                : !capturedItems.length || submitting
                   ? theme.muted
                   : theme.primary,
             },
@@ -1832,120 +2824,406 @@ export default function PickupWorkflowScreen({
         >
           {submitting ? (
             <View style={styles.buttonSpinnerRow}>
-              <ActivityIndicator size="small" color="#fff" />
-              <Text style={styles.completeBtnText}>Uploading...</Text>
+              <ActivityIndicator
+                size="small"
+                color="#fff"
+              />
+
+              <Text style={styles.completeBtnText}>
+                {pw.uploading}
+              </Text>
             </View>
           ) : (
             <Text style={styles.completeBtnText}>
-              {isPickupCompleted ? "Pickup Completed ✓" : "Complete Pickup"}
+              {isPickupCompleted
+                ? pw.completed
+                : pw.completePickup}
             </Text>
           )}
         </TouchableOpacity>
       </View>
 
-      {/* RESCHEDULE CONFIRMATION MODAL */}
       <ConfirmModal
         visible={rescheduleConfirmModalVisible}
-        title="Confirm Pickup Reschedule?"
+        title={pw.rescheduleConfirmTitle}
         message={
           pendingRescheduleDate
-            ? `Are you sure you want to reschedule this pickup to ${moment(pendingRescheduleDate).format("DD MMMM YYYY")}?`
-            : "Are you sure you want to reschedule this pickup?"
+            ? pw.rescheduleConfirmMessage.replace(
+                "{date}",
+                moment(pendingRescheduleDate).format(
+                  "DD MMMM YYYY",
+                ),
+              )
+            : pw.rescheduleConfirmFallback
         }
-        confirmText="Confirm"
-        cancelText="Cancel"
+        confirmText={pw.confirm}
+        cancelText={pw.cancel}
         onConfirm={async () => {
           if (pendingRescheduleDate) {
             setRescheduleConfirmModalVisible(false);
             await reschedulePickup(pendingRescheduleDate);
           }
         }}
-        onCancel={() => setRescheduleConfirmModalVisible(false)}
+        onCancel={() =>
+          setRescheduleConfirmModalVisible(false)
+        }
       />
 
       <Modal
         visible={cameraModalVisible}
         transparent
         animationType="slide"
-        onRequestClose={() => setCameraModalVisible(false)}
+        onRequestClose={() => {
+          setCameraReviewVisible(false);
+          setCameraModalVisible(false);
+        }}
       >
         <View style={styles.modalOverlay}>
           <View
             style={[
               styles.cameraModal,
-              { backgroundColor: "#000000", borderColor: theme.border },
+              {
+                backgroundColor: "#000000",
+                borderColor: theme.border,
+              },
             ]}
           >
             <View style={styles.cameraHeaderRow}>
-              <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800" }}>
-                Capture Items
+              <Text
+                style={{
+                  color: "#FFFFFF",
+                  fontSize: 18,
+                  fontWeight: "800",
+                }}
+              >
+                {cameraReviewVisible
+                  ? ((pw as any).previewPhotos || "Preview Photos")
+                  : pw.captureItems}
               </Text>
-              <TouchableOpacity onPress={() => setCameraModalVisible(false)}>
-                <Ionicons name="close-circle-outline" size={26} color="#FFFFFF" />
-              </TouchableOpacity>
-            </View>
 
-            {cameraPermission?.granted ? (
-              <CameraView ref={cameraRef} style={styles.cameraView} />
-            ) : (
-              <View
-                style={[
-                  styles.cameraView,
-                  {
-                    backgroundColor: "#1E293B",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                ]}
-              >
-                <Text style={{ color: "#94A3B8", fontSize: 14 }}>
-                  Camera permission required.
-                </Text>
-              </View>
-            )}
-
-            {/* FIGMA CAMERA CONTROLS AREA */}
-            <View style={styles.cameraControlsArea}>
-              <TouchableOpacity
-                onPress={takePhoto}
-                disabled={isCompressingPhoto}
-                style={[
-                  styles.captureCircleBtn,
-                  { backgroundColor: isCompressingPhoto ? "#64748B" : theme.primary },
-                ]}
-                activeOpacity={0.8}
-              >
-                {isCompressingPhoto ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Ionicons name="camera" size={28} color="#FFFFFF" />
+              <View style={styles.cameraHeaderActions}>
+                {!cameraReviewVisible && (
+                  <TouchableOpacity
+                    onPress={openCameraReview}
+                    disabled={!draftPhotos.length || isCompressingPhoto}
+                    style={[
+                      styles.cameraPreviewBtn,
+                      {
+                        backgroundColor:
+                          !draftPhotos.length || isCompressingPhoto
+                            ? "#475569"
+                            : theme.primary,
+                        opacity:
+                          !draftPhotos.length || isCompressingPhoto ? 0.55 : 1,
+                      },
+                    ]}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="images-outline" size={16} color="#FFFFFF" />
+                    <Text style={styles.cameraPreviewBtnText}>
+                      {(pw as any).preview || "Preview"} ({draftPhotos.length})
+                    </Text>
+                  </TouchableOpacity>
                 )}
-              </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => setCameraModalVisible(false)}
-                disabled={!draftPhotos.length || isCompressingPhoto}
-                style={[
-                  styles.confirmPhotosBtn,
-                  {
-                    backgroundColor:
-                      !draftPhotos.length || isCompressingPhoto
-                        ? "#475569"
-                        : theme.primary,
-                    opacity: !draftPhotos.length || isCompressingPhoto ? 0.55 : 1,
-                  },
-                ]}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.confirmPhotosBtnText}>
-                  {draftPhotos.length > 0
-                    ? `Confirm Photos (${draftPhotos.length})`
-                    : "Confirm Photos"}
-                </Text>
-                <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-              </TouchableOpacity>
+                {cameraReviewVisible && (
+                  <TouchableOpacity
+                    onPress={() => setCameraReviewVisible(false)}
+                    style={styles.cameraHeaderIconBtn}
+                  >
+                    <Ionicons
+                      name="camera-outline"
+                      size={22}
+                      color="#FFFFFF"
+                    />
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  onPress={() => {
+                    setPendingCameraItem(null);
+                    setCameraReviewVisible(false);
+                    setCameraModalVisible(false);
+                  }}
+                  style={styles.cameraHeaderIconBtn}
+                >
+                  <Ionicons
+                    name="close-circle-outline"
+                    size={26}
+                    color="#FFFFFF"
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
+
+            {cameraReviewVisible ? (
+              <View style={styles.cameraReviewArea}>
+                {draftPhotos.length > 0 ? (
+                  <>
+                    <View style={styles.cameraReviewImageWrap}>
+                      <Image
+                        source={{ uri: draftPhotos[cameraReviewIndex] }}
+                        style={styles.cameraReviewImage}
+                        resizeMode="contain"
+                      />
+
+                      <TouchableOpacity
+                        style={styles.cameraReviewDelete}
+                        onPress={() =>
+                          removeCameraReviewPhoto(draftPhotos[cameraReviewIndex])
+                        }
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="close" size={18} color="#FFFFFF" />
+                      </TouchableOpacity>
+
+                      <View style={styles.cameraReviewCounter}>
+                        <Text style={styles.cameraReviewCounterText}>
+                          {cameraReviewIndex + 1} / {draftPhotos.length}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.cameraReviewThumbnails}
+                    >
+                      {draftPhotos.map((uri, index) => (
+                        <View key={uri} style={styles.cameraReviewThumbWrap}>
+                          <TouchableOpacity
+                            onPress={() => setCameraReviewIndex(index)}
+                            activeOpacity={0.8}
+                            style={[
+                              styles.cameraReviewThumbButton,
+                              index === cameraReviewIndex && {
+                                borderColor: theme.primary,
+                                borderWidth: 2,
+                              },
+                            ]}
+                          >
+                            <Image
+                              source={{ uri }}
+                              style={styles.cameraReviewThumb}
+                            />
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={styles.cameraReviewThumbDelete}
+                            onPress={() => removeCameraReviewPhoto(uri)}
+                          >
+                            <Ionicons name="close" size={12} color="#FFFFFF" />
+                          </TouchableOpacity>
+                        </View>
+                      ))}
+                    </ScrollView>
+
+                    <View style={styles.cameraReviewActions}>
+                      <TouchableOpacity
+                        onPress={showNextCameraReviewPhoto}
+                        style={[
+                          styles.confirmPhotosBtn,
+                          { backgroundColor: theme.primary },
+                        ]}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.confirmPhotosBtnText}>
+                          {cameraReviewIndex === draftPhotos.length - 1
+                            ? ((pw as any).backToCamera || "Back to Camera")
+                            : ((pw as any).nextPhoto || "Next")}
+                        </Text>
+                        <Ionicons
+                          name={
+                            cameraReviewIndex === draftPhotos.length - 1
+                              ? "camera-outline"
+                              : "arrow-forward"
+                          }
+                          size={18}
+                          color="#FFFFFF"
+                        />
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        onPress={confirmCameraPhotos}
+                        disabled={!draftPhotos.length || isCompressingPhoto}
+                        style={[
+                          styles.confirmPhotosBtn,
+                          { backgroundColor: theme.primaryDark },
+                        ]}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.confirmPhotosBtnText}>
+                          {draftPhotos.length > 0
+                            ? pw.confirmPhotosCount.replace(
+                                "{count}",
+                                String(draftPhotos.length),
+                              )
+                            : pw.confirmPhotos}
+                        </Text>
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={18}
+                          color="#FFFFFF"
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                ) : (
+                  <View style={styles.cameraReviewEmpty}>
+                    <Ionicons name="images-outline" size={42} color="#94A3B8" />
+                    <Text style={styles.cameraReviewEmptyText}>
+                      {pw.noPhotos}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setCameraReviewVisible(false)}
+                      style={[
+                        styles.confirmPhotosBtn,
+                        { backgroundColor: theme.primary, marginTop: 12 },
+                      ]}
+                    >
+                      <Text style={styles.confirmPhotosBtnText}>
+                        {(pw as any).backToCamera || "Back to Camera"}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            ) : (
+              <>
+                {cameraPermission?.granted ? (
+                  <CameraView
+                    ref={cameraRef}
+                    style={styles.cameraView}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.cameraView,
+                      {
+                        backgroundColor: "#1E293B",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: "#94A3B8",
+                        fontSize: 14,
+                      }}
+                    >
+                      {pw.cameraPermissionRequired}
+                    </Text>
+                  </View>
+                )}
+
+                <View style={styles.cameraControlsArea}>
+                  <TouchableOpacity
+                    onPress={takePhoto}
+                    disabled={isCompressingPhoto}
+                    style={[
+                      styles.captureCircleBtn,
+                      {
+                        backgroundColor: isCompressingPhoto
+                          ? "#64748B"
+                          : theme.primary,
+                      },
+                    ]}
+                    activeOpacity={0.8}
+                  >
+                    {isCompressingPhoto ? (
+                      <ActivityIndicator
+                        size="small"
+                        color="#FFFFFF"
+                      />
+                    ) : (
+                      <Ionicons
+                        name="camera"
+                        size={28}
+                        color="#FFFFFF"
+                      />
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={confirmCameraPhotos}
+                    disabled={!draftPhotos.length || isCompressingPhoto}
+                    style={[
+                      styles.confirmPhotosBtn,
+                      {
+                        backgroundColor:
+                          !draftPhotos.length || isCompressingPhoto
+                            ? "#475569"
+                            : theme.primary,
+                        opacity:
+                          !draftPhotos.length || isCompressingPhoto ? 0.55 : 1,
+                      },
+                    ]}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.confirmPhotosBtnText}>
+                      {draftPhotos.length > 0
+                        ? pw.confirmPhotosCount.replace(
+                            "{count}",
+                            String(draftPhotos.length),
+                          )
+                        : pw.confirmPhotos}
+                    </Text>
+
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color="#FFFFFF"
+                    />
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={photoPreviewUri !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoPreviewUri(null)}
+      >
+        <View style={styles.fullPhotoPreviewOverlay}>
+          <View style={styles.fullPhotoPreviewHeader}>
+            <Text style={styles.fullPhotoPreviewTitle}>
+              {(pw as any).photoPreview || "Photo Preview"}
+            </Text>
+
+            <TouchableOpacity
+              onPress={() => setPhotoPreviewUri(null)}
+              style={styles.cameraHeaderIconBtn}
+            >
+              <Ionicons name="close" size={28} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          {photoPreviewUri ? (
+            <Image
+              source={{ uri: photoPreviewUri }}
+              style={styles.fullPhotoPreviewImage}
+              resizeMode="contain"
+            />
+          ) : null}
+
+          <TouchableOpacity
+            onPress={deletePhotoFromPreview}
+            style={[
+              styles.fullPhotoDeleteBtn,
+              { backgroundColor: theme.danger },
+            ]}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="trash-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.fullPhotoDeleteText}>
+              {(pw as any).deletePhoto || "Delete Photo"}
+            </Text>
+          </TouchableOpacity>
         </View>
       </Modal>
 
@@ -1959,11 +3237,19 @@ export default function PickupWorkflowScreen({
           <View
             style={[
               styles.card,
-              { backgroundColor: theme.card, width: "100%" },
+              {
+                backgroundColor: theme.card,
+                width: "100%",
+              },
             ]}
           >
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              Cancel Pickup
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: theme.text },
+              ]}
+            >
+              {pw.cancelPickup}
             </Text>
 
             <TextInput
@@ -1979,7 +3265,7 @@ export default function PickupWorkflowScreen({
                   alignItems: "flex-start",
                 },
               ]}
-              placeholder="Enter reason OR record voice (one required)"
+              placeholder={pw.cancelReasonPlaceholder}
               placeholderTextColor={theme.subText}
               value={cancelNote}
               onChangeText={setCancelNote}
@@ -2006,9 +3292,13 @@ export default function PickupWorkflowScreen({
                   },
                 ]}
                 onPress={
-                  cancelIsRecording ? stopCancelRecording : startCancelRecording
+                  cancelIsRecording
+                    ? stopCancelRecording
+                    : startCancelRecording
                 }
-                disabled={cancelSubmitting || isRemovingCancelAudio}
+                disabled={
+                  cancelSubmitting || isRemovingCancelAudio
+                }
               >
                 <Ionicons
                   name={cancelIsRecording ? "square" : "mic"}
@@ -2017,12 +3307,17 @@ export default function PickupWorkflowScreen({
                 />
               </TouchableOpacity>
 
-              <Text style={[styles.audioTime, { color: theme.text }]}>
+              <Text
+                style={[
+                  styles.audioTime,
+                  { color: theme.text },
+                ]}
+              >
                 {cancelIsRecording
-                  ? "Recording..."
+                  ? pw.recording
                   : cancelRecordedUri
-                    ? "Voice recorded"
-                    : "No voice note"}
+                    ? pw.voiceRecorded
+                    : pw.noVoiceNote}
               </Text>
 
               {cancelRecordedUri &&
@@ -2034,11 +3329,14 @@ export default function PickupWorkflowScreen({
                       onPress={toggleCancelPlayPause}
                     >
                       <Ionicons
-                        name={cancelIsPlaying ? "pause" : "play"}
+                        name={
+                          cancelIsPlaying ? "pause" : "play"
+                        }
                         size={18}
                         color={theme.primaryDark}
                       />
                     </TouchableOpacity>
+
                     <TouchableOpacity
                       style={styles.audioIconBtn}
                       onPress={removeCancelRecording}
@@ -2051,32 +3349,48 @@ export default function PickupWorkflowScreen({
                     </TouchableOpacity>
                   </>
                 )}
+
               {isRemovingCancelAudio && (
-                <ActivityIndicator size="small" color={theme.primary} />
+                <ActivityIndicator
+                  size="small"
+                  color={theme.primary}
+                />
               )}
             </View>
 
             {!cancelNote.trim() && !cancelRecordedUri && (
               <Text
-                style={{ color: theme.danger, fontSize: 12, marginBottom: 8 }}
+                style={{
+                  color: theme.danger,
+                  fontSize: 12,
+                  marginBottom: 8,
+                }}
               >
-                Add a note or record a voice message to cancel the pickup.
+                {pw.cancelReasonRequired}
               </Text>
             )}
 
-            <View style={[styles.modalActions, { marginTop: 6 }]}>
+            <View
+              style={[
+                styles.modalActions,
+                { marginTop: 6 },
+              ]}
+            >
               <TouchableOpacity
                 onPress={async () => {
                   try {
-                    if (cancelRecording)
+                    if (cancelRecording) {
                       await cancelRecording.stopAndUnloadAsync();
-                  } catch { }
+                    }
+                  } catch {}
+
                   try {
                     if (cancelSoundRef.current) {
                       await cancelSoundRef.current.unloadAsync();
                       cancelSoundRef.current = null;
                     }
-                  } catch { }
+                  } catch {}
+
                   setCancelRecording(null);
                   setCancelIsRecording(false);
                   setCancelIsPlaying(false);
@@ -2094,15 +3408,21 @@ export default function PickupWorkflowScreen({
                 ]}
               >
                 <Text
-                  style={[styles.modalSecondaryBtnText, { color: theme.text }]}
+                  style={[
+                    styles.modalSecondaryBtnText,
+                    { color: theme.text },
+                  ]}
                 >
-                  Close
+                  {pw.close}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() =>
-                  cancelPickup(cancelNote.trim(), cancelRecordedUri)
+                  cancelPickup(
+                    cancelNote.trim(),
+                    cancelRecordedUri,
+                  )
                 }
                 disabled={
                   (!cancelNote.trim() && !cancelRecordedUri) ||
@@ -2115,8 +3435,8 @@ export default function PickupWorkflowScreen({
                     backgroundColor: theme.danger,
                     opacity:
                       (!cancelNote.trim() && !cancelRecordedUri) ||
-                        cancelSubmitting ||
-                        isRemovingCancelAudio
+                      cancelSubmitting ||
+                      isRemovingCancelAudio
                         ? 0.5
                         : 1,
                   },
@@ -2130,13 +3450,19 @@ export default function PickupWorkflowScreen({
                       alignItems: "center",
                     }}
                   >
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator
+                      size="small"
+                      color="#fff"
+                    />
+
                     <Text style={styles.modalPrimaryBtnText}>
-                      Cancelling...
+                      {pw.cancelling}
                     </Text>
                   </View>
                 ) : (
-                  <Text style={styles.modalPrimaryBtnText}>Confirm Cancel</Text>
+                  <Text style={styles.modalPrimaryBtnText}>
+                    {pw.confirmCancel}
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -2150,7 +3476,10 @@ export default function PickupWorkflowScreen({
             <View
               style={[
                 styles.dateModal,
-                { backgroundColor: theme.card, borderColor: theme.border },
+                {
+                  backgroundColor: theme.card,
+                  borderColor: theme.border,
+                },
               ]}
             >
               <DateTimePicker
@@ -2162,6 +3491,7 @@ export default function PickupWorkflowScreen({
                   if (date) setSelectedDate(date);
                 }}
               />
+
               <View style={styles.modalActions}>
                 <TouchableOpacity
                   onPress={() => setShowDatePicker(false)}
@@ -2179,9 +3509,10 @@ export default function PickupWorkflowScreen({
                       { color: theme.text },
                     ]}
                   >
-                    Cancel
+                    {pw.cancel}
                   </Text>
                 </TouchableOpacity>
+
                 <TouchableOpacity
                   onPress={() => reschedulePickup(selectedDate)}
                   style={[
@@ -2189,7 +3520,9 @@ export default function PickupWorkflowScreen({
                     { backgroundColor: theme.primary },
                   ]}
                 >
-                  <Text style={styles.modalPrimaryBtnText}>Confirm</Text>
+                  <Text style={styles.modalPrimaryBtnText}>
+                    {pw.confirm}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -2205,6 +3538,7 @@ export default function PickupWorkflowScreen({
     </View>
   );
 }
+
 
 function ActionButton({
   icon,
@@ -2443,6 +3777,15 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
   },
+  catalogListScroll: {
+    maxHeight: 320,
+    marginTop: 14,
+    flexGrow: 0,
+  },
+  catalogListContent: {
+    gap: 10,
+    paddingBottom: 2,
+  },
   itemOption: {
     borderWidth: 1,
     borderRadius: 14,
@@ -2630,6 +3973,163 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
+  },
+  cameraHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  cameraHeaderIconBtn: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraPreviewBtn: {
+    minHeight: 34,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  cameraPreviewBtnText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  cameraReviewArea: {
+    width: "100%",
+    alignItems: "center",
+  },
+  cameraReviewImageWrap: {
+    width: "100%",
+    height: 330,
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#111827",
+    borderRadius: 14,
+    overflow: "hidden",
+  },
+  cameraReviewImage: {
+    width: "100%",
+    height: "100%",
+  },
+  cameraReviewDelete: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#DC2626",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraReviewCounter: {
+    position: "absolute",
+    bottom: 10,
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.65)",
+  },
+  cameraReviewCounterText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  cameraReviewThumbnails: {
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 2,
+  },
+  cameraReviewThumbWrap: {
+    position: "relative",
+  },
+  cameraReviewThumbButton: {
+    width: 58,
+    height: 58,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "transparent",
+    overflow: "hidden",
+  },
+  cameraReviewThumb: {
+    width: "100%",
+    height: "100%",
+  },
+  cameraReviewThumbDelete: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    backgroundColor: "#DC2626",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraReviewActions: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingTop: 4,
+    paddingBottom: 8,
+  },
+  cameraReviewEmpty: {
+    minHeight: 380,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraReviewEmptyText: {
+    color: "#CBD5E1",
+    fontSize: 14,
+    marginTop: 10,
+  },
+  fullPhotoPreviewOverlay: {
+    flex: 1,
+    backgroundColor: "#000000",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 42,
+    paddingBottom: 32,
+  },
+  fullPhotoPreviewHeader: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  fullPhotoPreviewTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  fullPhotoPreviewImage: {
+    width: "100%",
+    flex: 1,
+    marginVertical: 16,
+  },
+  fullPhotoDeleteBtn: {
+    minHeight: 46,
+    width: "100%",
+    borderRadius: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  fullPhotoDeleteText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
   },
   cameraControlsArea: {
     flexDirection: "row",

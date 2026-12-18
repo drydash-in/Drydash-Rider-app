@@ -117,6 +117,7 @@ type DeliveryActionMode = "deliver" | "cash" | null;
 /* ===================== COMPONENT ===================== */
 
 import { useRiderData } from "@/context/RiderDataContext";
+import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function DeliveredOrderDetails() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -124,10 +125,12 @@ export default function DeliveredOrderDetails() {
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<OrderDetails | null>(null);
 
+   // Custom Alert
+   const { showAlert, AlertComponent } = useInAppAlert();
+
   const platformCheck = order?.platform_type
 
   console.log('this is the platformCheck----->>>',platformCheck)
-
 
   console.log("this is the orderss-->>",order)
 
@@ -148,8 +151,7 @@ export default function DeliveredOrderDetails() {
   const [showCamera, setShowCamera] = useState(false);
   const [deliveryImage, setDeliveryImage] = useState<string | null>(null);
   const [showPaymentSuccessMedia, setShowPaymentSuccessMedia] = useState(false);
-  const [showFollowupPickupPrompt, setShowFollowupPickupPrompt] =
-    useState(false);
+  const [showFollowupPickupPrompt, setShowFollowupPickupPrompt] = useState(false);
   const [creatingFollowupPickup, setCreatingFollowupPickup] = useState(false);
   const [paymentOptionVisible, setPaymentOptionVisible] = useState(false);
   const [qrVisible, setQrVisible] = useState(false);
@@ -160,13 +162,13 @@ export default function DeliveredOrderDetails() {
   const [actionMode, setActionMode] = useState<DeliveryActionMode>(null);
 
   const [rescheduleVisible, setRescheduleVisible] = useState(false);
-  const [orderToReschedule, setOrderToReschedule] =
-    useState<OrderDetails | null>(null);
+  const [orderToReschedule, setOrderToReschedule] = useState<OrderDetails | null>(null);
   const [rescheduleConfirmVisible, setRescheduleConfirmVisible] = useState(false);
   const [pendingDeliveryReschedule, setPendingDeliveryReschedule] = useState<{
     chosenDate: Date | null;
     answered: boolean;
   } | null>(null);
+
   const [rescheduling, setRescheduling] = useState(false);
   const [returnVisible, setReturnVisible] = useState(false);
   const [returningOrder, setReturningOrder] = useState(false);
@@ -404,7 +406,7 @@ export default function DeliveredOrderDetails() {
     }
   };
 
-  const navigateToDeliveredTab = () => {
+ const navigateToDeliveredTab = () => {
     router.replace({
       pathname: "/(rider)/(tabs)/tasks",
       params: { completedOrderId: orderId },
@@ -483,7 +485,12 @@ export default function DeliveredOrderDetails() {
 
   const handleCreateFollowupPickup = async () => {
     if (!user?._id || !user?.name || !orderId) {
-      Alert.alert("Unable to create pickup", "Rider details are missing.");
+      showAlert({
+        title: "Unable to create pickup",
+        message: "Rider details are missing.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
       return;
     }
 
@@ -504,12 +511,15 @@ export default function DeliveredOrderDetails() {
       });
     } catch (error) {
       console.error("Follow-up pickup creation error:", error);
-      Alert.alert(
-        "Unable to create pickup",
-        error instanceof Error
-          ? error.message
-          : "Please try again in a moment.",
-      );
+      showAlert({
+        title: "Unable to create pickup",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Please try again in a moment.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
     } finally {
       setCreatingFollowupPickup(false);
     }
@@ -528,17 +538,23 @@ export default function DeliveredOrderDetails() {
         setShowConfirm(false);
         setPaymentOptionVisible(false);
         setQrVisible(false);
-        Alert.alert(
-          "Trip / Shift Not Started 🛑",
-          "You cannot complete a delivery until you start your trip for today. Please go to the Dashboard to enter your starting Odometer reading.",
-          [
-            { text: "Cancel", style: "cancel" },
+        showAlert({
+          title: "Trip / Shift Not Started 🛑",
+          message:
+            "You cannot complete a delivery until you start your trip for today. Please go to the Dashboard to enter your starting Odometer reading.",
+          variant: "warning",
+          buttons: [
+            {
+              text: "Cancel",
+              style: "secondary",
+            },
             {
               text: "Start Trip Now",
+              style: "primary",
               onPress: () => router.push("/(rider)/(tabs)/dashboard"),
             },
-          ]
-        );
+          ],
+        });
         return;
       }
     }
@@ -638,7 +654,12 @@ export default function DeliveredOrderDetails() {
       setQrRemainingSeconds(0);
     } catch (error) {
       console.error("QR cancel error:", error);
-      Alert.alert("Unable to close QR", "Please try again in a moment.");
+      showAlert({
+        title: "Unable to close QR",
+        message: "Please try again in a moment.",
+        variant: "error",
+        buttons: [{ text: "OK", style: "primary" }],
+      });
     } finally {
       setQrCancelling(false);
     }
@@ -953,6 +974,7 @@ export default function DeliveredOrderDetails() {
         style={{ flex: 1, backgroundColor: theme.background }}
         contentContainerStyle={{ padding: 16 }}
       >
+       <AlertComponent/> 
         <SkeletonHeader />
         <SkeletonCard />
         <SkeletonCard />
@@ -2624,4 +2646,3 @@ const modalStyles = StyleSheet.create({
     backgroundColor: "#ffffff",
   },
 });
-

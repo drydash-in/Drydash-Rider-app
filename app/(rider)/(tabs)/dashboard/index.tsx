@@ -1,8 +1,6 @@
-// app/(rider)/(tabs)/dashboard/index.tsx
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   Image,
   Modal,
@@ -14,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import moment from "moment";
@@ -21,6 +20,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 
+import { useInAppAlert } from "@/hooks/useInAppAlert";
+import { useTranslation } from "@/hooks/useTranslation";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/useAuth";
 import { useLocation } from "@/context/LocationContext";
@@ -28,11 +29,15 @@ import { useRiderData } from "@/context/RiderDataContext";
 import { VRPStop } from "@/services/api/vrpTripService";
 import { openMapsNavigation } from "@/utils/navigationHelper";
 import { API_V1_BASE_URL } from "@/constants/apiConfig";
-import { setCameraActive, openOverlaySettingsDirectly, setMiniWindowSuppressed } from "@/services/OverlayManager";
+import {
+  setCameraActive,
+  setMiniWindowSuppressed,
+} from "@/services/OverlayManager";
 import {
   getPickupSlotAndDelayInfo,
   getDeliverySlotAndDelayInfo,
 } from "@/utils/slotDelayHelper";
+import { useNotification } from "@/context/NotificationContext";
 
 const { height } = Dimensions.get("window");
 
@@ -40,8 +45,9 @@ export default function Dashboard() {
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
   const { activeTrip, refreshActiveTrip } = useRiderData();
+  const { t } = useTranslation();
+  const { notify } = useNotification();
 
-  // Location context tracking state
   const {
     isTracking,
     toggleTracking,
@@ -49,34 +55,36 @@ export default function Dashboard() {
     error: locationError,
   } = useLocation();
 
-  // Dashboard UI states
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
+  
+  const { showAlert, AlertComponent } = useInAppAlert();
 
-  // Tracking Setup Guide Modal state
   const [showTrackingGuide, setShowTrackingGuide] = useState<boolean>(false);
   const [isSavingGuide, setIsSavingGuide] = useState<boolean>(false);
 
-  // Odometer / Trip Modal states
   const [showTripModal, setShowTripModal] = useState<boolean>(false);
   const [tripId, setTripId] = useState<string | null>(null);
   const [startKm, setStartKm] = useState<string>("");
   const [endKm, setEndKm] = useState<string>("");
+
   const [startImage, setStartImage] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
   const [endImage, setEndImage] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
+
+  const [isTripStartedCheck , setTripStartedCheck] = useState(false);
   const [isStartingTrip, setIsStartingTrip] = useState<boolean>(false);
   const [isEndingTrip, setIsEndingTrip] = useState<boolean>(false);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
 
-  // Realtime clock interval
+  // Realtime clock
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // Fetch active trip from rider data context
+  // Fetch active trip
   const fetchTripData = useCallback(async () => {
     if (user?._id) {
       await refreshActiveTrip(user._id, user.email);
@@ -87,25 +95,23 @@ export default function Dashboard() {
     fetchTripData();
   }, [fetchTripData]);
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await fetchTripData();
-    await restoreOpenTrip();
-    setRefreshing(false);
-  };
-
-  // Restore open Odometer trip if exists
+  // Restore open odometer trip
   const restoreOpenTrip = useCallback(async () => {
     try {
       if (!user?._id) return;
 
-      const res = await fetch(`${API_V1_BASE_URL}/shifts/active/${user._id}`);
+      const res = await fetch(
+        `${API_V1_BASE_URL}/shifts/active/${user._id}`
+      );
+
       if (!res.ok) return;
 
       const json = await res.json();
+
       if (json.hasActiveTrip && json.trip) {
         setTripId(json.trip._id);
         setStartKm(String(json.trip.startKm));
+
         if (json.trip.startImage) {
           setStartImage({
             uri: json.trip.startImage,
@@ -128,7 +134,14 @@ export default function Dashboard() {
     restoreOpenTrip();
   }, [restoreOpenTrip]);
 
-  // Check tracking setup guide status
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchTripData();
+    await restoreOpenTrip();
+    setRefreshing(false);
+  };
+
+  // Tracking setup guide status
   const trackingGuideKey = user?._id
     ? `tracking_setup_seen_${user._id}`
     : null;
@@ -138,8 +151,10 @@ export default function Dashboard() {
 
     const checkTrackingGuide = async () => {
       if (!trackingGuideKey) return;
+
       try {
         const seen = await AsyncStorage.getItem(trackingGuideKey);
+
         if (!cancelled && seen !== "true") {
           setShowTrackingGuide(true);
         }
@@ -149,6 +164,7 @@ export default function Dashboard() {
     };
 
     checkTrackingGuide();
+
     return () => {
       cancelled = true;
     };
@@ -156,6 +172,7 @@ export default function Dashboard() {
 
   const dismissTrackingGuide = async () => {
     if (!trackingGuideKey) return;
+
     try {
       setIsSavingGuide(true);
       await AsyncStorage.setItem(trackingGuideKey, "true");
@@ -167,10 +184,13 @@ export default function Dashboard() {
     }
   };
 
-  // Photo Capture & Compression for Odometer with Camera Active flag (prevents PiP fluctuation)
-  const compressImage = async (image: ImagePicker.ImagePickerAsset) => {
+  // Compress odometer photo
+  const compressImage = async (
+    image: ImagePicker.ImagePickerAsset
+  ) => {
     try {
       setIsCompressing(true);
+
       const originalSize = image.fileSize || 0;
 
       const manipResult = await manipulateAsync(
@@ -184,11 +204,16 @@ export default function Dashboard() {
 
       const compressedSize =
         manipResult.width * (manipResult.height || 600) * 0.5;
+
       const savedPercentage = originalSize
-        ? Math.round(((originalSize - compressedSize) / originalSize) * 100)
+        ? Math.round(
+            ((originalSize - compressedSize) / originalSize) * 100
+          )
         : 0;
 
-      console.log(`Image compressed: ${savedPercentage}% size reduction`);
+      console.log(
+        `Image compressed: ${savedPercentage}% size reduction`
+      );
 
       return {
         uri: manipResult.uri,
@@ -204,18 +229,23 @@ export default function Dashboard() {
     }
   };
 
+  // Capture odometer photo
   const clickPhoto = async (setter: any) => {
     try {
-      // Set camera active flag to suppress PiP/Overlay during camera launch
       setCameraActive(true);
 
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      const { status } =
+        await ImagePicker.requestCameraPermissionsAsync();
 
       if (status !== "granted") {
-        Alert.alert(
-          "Permission Required",
-          "Camera access is required to capture odometer photos"
-        );
+        showAlert({
+          title: t.dashboard.permissionRequired,
+          message: t.dashboard.cameraPermissionMessage,
+          variant: "warning",
+          buttons: [
+            { text: t.dashboard.okay, style: "primary" },
+          ],
+        });
         return;
       }
 
@@ -227,7 +257,9 @@ export default function Dashboard() {
 
       if (!res.canceled && res.assets?.length) {
         const original = res.assets[0];
+
         setter(original);
+
         compressImage(original).then((compressed) => {
           setter(compressed);
         });
@@ -235,32 +267,40 @@ export default function Dashboard() {
     } catch (err) {
       console.warn("Camera launch error:", err);
     } finally {
-      // Reset camera active flag after a delay to ensure app state transition settles
       setTimeout(() => {
         setCameraActive(false);
       }, 1500);
     }
   };
 
-  // Odometer Start/End Handlers (automatically triggers Location Tracking)
+  // Start odometer trip
   const handleStartTrip = async () => {
     if (!startKm || !startImage || !user?._id) {
-      Alert.alert(
-        "Missing Information",
-        "Please enter start KM and capture odometer photo"
-      );
+      showAlert({
+        title: t.dashboard.missingInformation,
+        message: t.dashboard.enterStartKmAndPhoto,
+        variant: "warning",
+        buttons: [
+          { text: t.dashboard.okay, style: "primary" },
+        ],
+      });
       return;
     }
 
     setIsStartingTrip(true);
+    setTripStartedCheck(true);
+
     const form = new FormData();
     form.append("riderId", user._id);
     form.append("startKm", startKm);
-    form.append("image", {
-      uri: startImage.uri,
-      name: "start.jpg",
-      type: "image/jpeg",
-    } as any);
+    form.append(
+      "image",
+      {
+        uri: startImage.uri,
+        name: "start.jpg",
+        type: "image/jpeg",
+      } as any
+    );
 
     try {
       const res = await fetch(`${API_V1_BASE_URL}/shifts/start`, {
@@ -269,64 +309,110 @@ export default function Dashboard() {
       });
 
       const json = await res.json();
+
       if (res.ok) {
         setTripId(json.trip?._id || json._id);
         setShowTripModal(false);
 
-        // Automatically start live location tracking when odometer trip is started
         if (!isTracking) {
           await toggleTracking();
         }
 
-        Alert.alert(
-          "Trip Started",
-          "Odometer trip started & live location tracking activated!"
-        );
+        // showAlert({
+        //   title: t.dashboard.tripStarted,
+        //   message: t.dashboard.tripStartedMessage,
+        //   variant: "success",
+        //   buttons: [
+        //     { text: t.dashboard.okay, style: "primary" },
+        //   ],
+        // });
+
+        notify({
+          title: t.dashboard.tripStarted,
+          message: t.dashboard.tripStartedMessage,
+          variant: "success",
+        });
       } else {
-        Alert.alert("Error", json.message || "Failed to start trip");
+        showAlert({
+          title: t.dashboard.error,
+          message:
+            json.message || t.dashboard.failedToStartTrip,
+          variant: "error",
+          buttons: [
+            { text: t.dashboard.okay, style: "primary" },
+          ],
+        });
       }
     } catch (error) {
-      Alert.alert("Error", "Network error. Please try again.");
+      showAlert({
+        title: t.dashboard.error,
+        message: t.dashboard.networkError,
+        variant: "error",
+        buttons: [
+          { text: t.dashboard.okay, style: "primary" },
+        ],
+      });
     } finally {
       setIsStartingTrip(false);
+      setTripStartedCheck(true);
     }
   };
 
+  // End odometer trip
   const handleEndTrip = async () => {
     if (!endKm || !endImage || !tripId) {
-      Alert.alert(
-        "Missing Information",
-        "Please enter end KM and capture odometer photo"
-      );
+      showAlert({
+        title: t.dashboard.missingInformation,
+        message: t.dashboard.enterEndKmAndPhoto,
+        variant: "warning",
+        buttons: [
+          { text: t.dashboard.okay, style: "primary" },
+        ],
+      });
       return;
     }
 
     setIsEndingTrip(true);
+
     const form = new FormData();
     form.append("endKm", endKm);
-    form.append("image", {
-      uri: endImage.uri,
-      name: "end.jpg",
-      type: "image/jpeg",
-    } as any);
+    form.append(
+      "image",
+      {
+        uri: endImage.uri,
+        name: "end.jpg",
+        type: "image/jpeg",
+      } as any
+    );
 
     try {
-      const res = await fetch(`${API_V1_BASE_URL}/shifts/${tripId}/end`, {
-        method: "PUT",
-        body: form,
-      });
+      const res = await fetch(
+        `${API_V1_BASE_URL}/shifts/${tripId}/end`,
+        {
+          method: "PUT",
+          body: form,
+        }
+      );
 
       const json = await res.json();
+
       if (res.ok) {
-        // Automatically stop live location tracking when odometer trip is ended
         if (isTracking) {
           await toggleTracking();
         }
 
-        Alert.alert(
-          "Trip Completed",
-          `Distance covered: ${json.trip?.distance || 0} km\n\nLive location tracking stopped. Great work!`
-        );
+        showAlert({
+          title: t.dashboard.tripCompleted,
+          message: `${t.dashboard.distanceCovered.replace(
+            "{distance}",
+            String(json.trip?.distance || 0)
+          )}\n\n${t.dashboard.trackingStoppedMessage}`,
+          variant: "success",
+          buttons: [
+            { text: t.dashboard.okay, style: "primary" },
+          ],
+        });
+
         setTripId(null);
         setStartKm("");
         setEndKm("");
@@ -334,23 +420,56 @@ export default function Dashboard() {
         setEndImage(null);
         setShowTripModal(false);
       } else {
-        Alert.alert("Error", json.message || "Failed to end trip");
+        showAlert({
+          title: t.dashboard.error,
+          message: json.message || t.dashboard.failedToEndTrip,
+          variant: "error",
+          buttons: [
+            { text: t.dashboard.okay, style: "primary" },
+          ],
+        });
       }
     } catch (error) {
-      Alert.alert("Error", "Network error. Please try again.");
+      showAlert({
+        title: t.dashboard.error,
+        message: t.dashboard.networkError,
+        variant: "error",
+        buttons: [
+          { text: t.dashboard.okay, style: "primary" },
+        ],
+      });
     } finally {
       setIsEndingTrip(false);
+      setTripStartedCheck(false);
     }
   };
 
+  // Navigate to pickup or delivery workflow
   const handleStartWorkflow = (stop: VRPStop) => {
     if (stop.type === "depot") return;
+    if(!isTripStartedCheck){
+      showAlert({
+        title: t.dashboard.noTripStarted,
+        message: t.dashboard.startTripBeforeWorkflow,
+        variant: "info",
+        buttons: [
+          {
+            text: t.dashboard.okay,
+            style: "primary",
+          },
+        ],
+      });
+      return ;
+    }
+
     setMiniWindowSuppressed(true);
+
     setTimeout(() => {
       setMiniWindowSuppressed(false);
     }, 2500);
 
     const targetId = stop.id || (stop as any)._id || "";
+
     if (stop.type === "pickup") {
       router.push({
         pathname: "/(rider)/order/pickup/[orderId]",
@@ -364,17 +483,35 @@ export default function Dashboard() {
     }
   };
 
+  // Time indicator
   const getTimeIndicator = (date: Date) => {
     const hour = date.getHours();
+
     if (hour >= 5 && hour < 12) {
-      return { label: "Morning", icon: "sunny-outline", color: "#F59E0B" };
+      return {
+        label: t.dashboard.morning,
+        icon: "sunny-outline",
+        color: "#F59E0B",
+      };
     } else if (hour >= 12 && hour < 17) {
-      return { label: "Afternoon", icon: "sunny", color: "#F97316" };
+      return {
+        label: t.dashboard.afternoon,
+        icon: "sunny",
+        color: "#F97316",
+      };
     } else if (hour >= 17 && hour < 20) {
-      return { label: "Evening", icon: "partly-sunny-outline", color: "#E11D48" };
-    } else {
-      return { label: "Night", icon: "moon-outline", color: "#6366F1" };
+      return {
+        label: t.dashboard.evening,
+        icon: "partly-sunny-outline",
+        color: "#E11D48",
+      };
     }
+
+    return {
+      label: t.dashboard.night,
+      icon: "moon-outline",
+      color: "#6366F1",
+    };
   };
 
   const timeInfo = getTimeIndicator(currentTime);
@@ -382,7 +519,16 @@ export default function Dashboard() {
   const isStopCompleted = (s: VRPStop) => {
     if (!s) return false;
     if (s.completed === true) return true;
-    const st = (s.status || (s as any).PickupStatus || "").toString().toLowerCase().trim();
+
+    const st = (
+      s.status ||
+      (s as any).PickupStatus ||
+      ""
+    )
+      .toString()
+      .toLowerCase()
+      .trim();
+
     return (
       st === "complete" ||
       st === "completed" ||
@@ -393,72 +539,116 @@ export default function Dashboard() {
       st === "done"
     );
   };
+
   const nonDepotStops =
     activeTrip?.stops?.filter((s) => s.type !== "depot") || [];
-  const currentTask =
-    nonDepotStops.find((s) => !isStopCompleted(s)) || nonDepotStops[0];
-  const taskIsDone = currentTask ? isStopCompleted(currentTask) : false;
 
-  // Professional, Compact Location Tracking & Trip Control Card
+  const currentTask =
+    nonDepotStops.find((s) => !isStopCompleted(s)) ||
+    nonDepotStops[0];
+
+  const taskIsDone = currentTask
+    ? isStopCompleted(currentTask)
+    : false;
+
+  // Location tracking and trip control card
   const renderLocationStatus = () => (
     <View
       style={[
         styles.trackingCard,
-        { backgroundColor: theme.card, borderColor: theme.border },
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.border,
+        },
       ]}
     >
-      {/* Header Row: Title & Small Status Badge */}
+      <AlertComponent />
+
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleRow}>
-          <Ionicons name="speedometer-outline" size={18} color={theme.primary} />
-          <Text style={[styles.cardTitleText, { color: theme.text }]}>
-            Odometer & Location
+          <Ionicons
+            name="speedometer-outline"
+            size={18}
+            color={theme.primary}
+          />
+          <Text
+            style={[
+              styles.cardTitleText,
+              { color: theme.text },
+            ]}
+          >
+            {t.dashboard.odometerLocation}
           </Text>
         </View>
 
-        {/* Small Status Pill */}
         <View
           style={[
             styles.smallStatusPill,
             {
-              backgroundColor: isTracking ? "#10B98118" : (isDark ? "#334155" : "#F1F5F9"),
-              borderColor: isTracking ? "#10B98140" : theme.border,
+              backgroundColor: isTracking
+                ? "#10B98118"
+                : isDark
+                ? "#334155"
+                : "#F1F5F9",
+              borderColor: isTracking
+                ? "#10B98140"
+                : theme.border,
             },
           ]}
         >
           <View
             style={[
               styles.smallStatusDot,
-              { backgroundColor: isTracking ? "#10B981" : "#94A3B8" },
+              {
+                backgroundColor: isTracking
+                  ? "#10B981"
+                  : "#94A3B8",
+              },
             ]}
           />
+
           <Text
             style={[
               styles.smallStatusText,
-              { color: isTracking ? "#059669" : theme.subText },
+              {
+                color: isTracking
+                  ? "#059669"
+                  : theme.subText,
+              },
             ]}
           >
-            {isTracking ? "Tracking Active" : "Tracking Off"}
+            {isTracking
+              ? t.dashboard.trackingActive
+              : t.dashboard.trackingOff}
           </Text>
         </View>
       </View>
 
-      {/* Main Odometer Trip Action Box */}
       <View
         style={[
           styles.tripActionBox,
           {
             backgroundColor: tripId
-              ? (isDark ? "#1E293B" : "#F8FAFC")
-              : (isDark ? "#0F172A" : "#FAFAFA"),
-            borderColor: tripId ? "#10B98160" : theme.border,
+              ? isDark
+                ? "#1E293B"
+                : "#F8FAFC"
+              : isDark
+              ? "#0F172A"
+              : "#FAFAFA",
+            borderColor: tripId
+              ? "#10B98160"
+              : theme.border,
           },
         ]}
       >
         <View
           style={[
             styles.tripIconCircle,
-            { backgroundColor: tripId ? "#10B9811A" : theme.primary + "1A" },
+            {
+              backgroundColor: tripId
+                ? "#10B9811A"
+                : theme.primary + "1A",
+            },
           ]}
         >
           <Ionicons
@@ -469,36 +659,76 @@ export default function Dashboard() {
         </View>
 
         <View style={styles.tripActionInfo}>
-          <Text style={[styles.tripActionTitle, { color: theme.text }]}>
-            {tripId ? "Active Odometer Trip" : "Start Odometer Trip"}
-          </Text>
-          <Text style={[styles.tripActionSub, { color: theme.subText }]}>
+          <Text
+            style={[
+              styles.tripActionTitle,
+              { color: theme.text },
+            ]}
+          >
             {tripId
-              ? `Start KM: ${startKm || "Recorded"} • Tap to end`
-              : "Record odometer & start live GPS"}
+              ? t.dashboard.activeOdometerTrip
+              : t.dashboard.startOdometerTrip}
+          </Text>
+
+          <Text
+            style={[
+              styles.tripActionSub,
+              { color: theme.subText },
+            ]}
+          >
+            {tripId
+              ? `${t.dashboard.startKm}: ${
+                  startKm || t.dashboard.recorded
+                } • ${t.dashboard.tapToEnd}`
+              : t.dashboard.recordOdometerAndStartGps}
           </Text>
         </View>
 
         <TouchableOpacity
           style={[
             styles.tripActionButton,
-            { backgroundColor: tripId ? "#EF4444" : "#10B981" },
+            {
+              backgroundColor: tripId
+                ? "#EF4444"
+                : "#10B981",
+            },
           ]}
-          onPress={() => setShowTripModal(true)}
+          onPress={() => {
+            if (activeTrip || tripId) {
+              setShowTripModal(true);
+            } else {
+              showAlert({
+                title: t.dashboard.noTaskAssigned,
+                message: t.dashboard.taskNotAssignedMessage,
+                variant: "info",
+                buttons: [
+                  {
+                    text: t.dashboard.okay,
+                    style: "primary",
+                  },
+                ],
+              });
+            }
+          }}
           activeOpacity={0.85}
         >
           <Ionicons
-            name={tripId ? "stop-circle-outline" : "play-outline"}
+            name={
+              tripId
+                ? "stop-circle-outline"
+                : "play-outline"
+            }
             size={16}
             color="#FFFFFF"
           />
           <Text style={styles.tripActionButtonText}>
-            {tripId ? "End Trip" : "Start Trip"}
+            {tripId
+              ? t.dashboard.endTrip
+              : t.dashboard.startTrip}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Footer Info Row */}
       <View style={styles.cardFooterRow}>
         <View style={styles.gpsRow}>
           <Ionicons
@@ -506,133 +736,60 @@ export default function Dashboard() {
             size={13}
             color={isTracking ? "#10B981" : theme.subText}
           />
-          <Text style={[styles.lastUpdateText, { color: theme.subText }]}>
+
+          <Text
+            style={[
+              styles.lastUpdateText,
+              { color: theme.subText },
+            ]}
+          >
             {lastLocation
-              ? `GPS: ${moment(lastLocation.timestamp).format("hh:mm:ss A")}`
+              ? `${t.dashboard.gps}: ${moment(
+                  lastLocation.timestamp
+                ).format("hh:mm:ss A")}`
               : isTracking
-              ? "Syncing location..."
-              : "GPS ready"}
+              ? t.dashboard.syncingLocation
+              : t.dashboard.gpsReady}
           </Text>
         </View>
 
         <TouchableOpacity
-          style={styles.setupLinkBtn}
-          onPress={() => router.push("/(rider)/settings/location" as any)}
+          style={[
+            styles.setupLinkBtn,
+            {
+              backgroundColor: theme.primary + "40",
+            },
+          ]}
+          onPress={() =>
+            router.push("/(rider)/settings/location" as any)
+          }
           activeOpacity={0.7}
         >
-          <Ionicons name="settings-outline" size={13} color={theme.subText} />
-          <Text style={[styles.setupLinkBtnText, { color: theme.subText }]}>
-            Setup
+          <Ionicons
+            name="settings-outline"
+            size={13}
+            color={theme.primary}
+          />
+          <Text
+            style={[
+              styles.setupLinkBtnText,
+              { color: theme.primary },
+            ]}
+          >
+            {t.dashboard.setup}
           </Text>
         </TouchableOpacity>
       </View>
 
       {locationError && (
-        <Text style={styles.errorText}>⚠️ {locationError}</Text>
+        <Text style={styles.errorText}>
+          ⚠️ {locationError}
+        </Text>
       )}
     </View>
   );
 
-  // One-time Tracking Setup Guide Modal
-  // const renderTrackingGuide = () => (
-  //   <Modal
-  //     visible={showTrackingGuide}
-  //     transparent
-  //     animationType="fade"
-  //     onRequestClose={() => setShowTrackingGuide(false)}
-  //   >
-  //     <View style={styles.guideOverlay}>
-  //       <View style={[styles.guideCard, { backgroundColor: theme.card }]}>
-  //         <View style={styles.guideHeader}>
-  //           <View style={[styles.guideIcon, { backgroundColor: "#10B98118" }]}>
-  //             <Ionicons name="shield-checkmark" size={22} color="#10B981" />
-  //           </View>
-  //           <View style={{ flex: 1 }}>
-  //             <Text style={[styles.guideTitle, { color: theme.text }]}>
-  //               Keep live tracking running
-  //             </Text>
-  //             <Text style={[styles.guideSub, { color: theme.subText }]}>
-  //               One-time phone setup for Android 13 and Vivo / iQOO devices.
-  //             </Text>
-  //           </View>
-  //         </View>
-
-  //         <View style={styles.guideStepRow}>
-  //           <View style={styles.guideBullet} />
-  //           <Text style={[styles.guideStepText, { color: theme.subText }]}>
-  //             Open Tracking Setup from Profile and allow location "All the time".
-  //           </Text>
-  //         </View>
-  //         <View style={styles.guideStepRow}>
-  //           <View style={styles.guideBullet} />
-  //           <Text style={[styles.guideStepText, { color: theme.subText }]}>
-  //             Set battery for this app to Unrestricted / Don't optimize.
-  //           </Text>
-  //         </View>
-  //         <View style={styles.guideStepRow}>
-  //           <View style={styles.guideBullet} />
-  //           <Text style={[styles.guideStepText, { color: theme.subText }]}>
-  //             On Vivo / iQOO, also allow Auto-start or App launch if it appears.
-  //           </Text>
-  //         </View>
-  //         <View style={styles.guideStepRow}>
-  //           <View style={styles.guideBullet} />
-  //           <Text style={[styles.guideStepText, { color: theme.subText }]}>
-  //             Allow "Display Over Other Apps" permission for floating mini tracking window.
-  //           </Text>
-  //         </View>
-
-  //         <TouchableOpacity
-  //           style={[
-  //             styles.guideAction,
-  //             { borderColor: theme.primary, backgroundColor: theme.primary + "10", marginBottom: 12 },
-  //           ]}
-  //           onPress={openOverlaySettingsDirectly}
-  //           activeOpacity={0.85}
-  //         >
-  //           <Ionicons name="layers-outline" size={18} color={theme.primary} />
-  //           <Text style={[styles.guideActionText, { color: theme.primary }]}>
-  //             Allow Display Over Other Apps
-  //           </Text>
-  //         </TouchableOpacity>
-
-  //         <View style={styles.guideActions}>
-  //           <TouchableOpacity
-  //             style={[styles.guideAction, { borderColor: theme.border }]}
-  //             onPress={() => {
-  //               setShowTrackingGuide(false);
-  //               router.push("/(rider)/settings/location" as any);
-  //             }}
-  //             activeOpacity={0.85}
-  //           >
-  //             <Ionicons name="settings-outline" size={18} color={theme.text} />
-  //             <Text style={[styles.guideActionText, { color: theme.text }]}>
-  //               Open Setup
-  //             </Text>
-  //           </TouchableOpacity>
-
-  //           <TouchableOpacity
-  //             style={[styles.guidePrimary, { backgroundColor: "#10B981" }]}
-  //             onPress={dismissTrackingGuide}
-  //             activeOpacity={0.85}
-  //             disabled={isSavingGuide}
-  //           >
-  //             {isSavingGuide ? (
-  //               <ActivityIndicator color="#fff" />
-  //             ) : (
-  //               <>
-  //                 <Ionicons name="checkmark" size={18} color="#fff" />
-  //                 <Text style={styles.guidePrimaryText}>Got it</Text>
-  //               </>
-  //             )}
-  //           </TouchableOpacity>
-  //         </View>
-  //       </View>
-  //     </View>
-  //   </Modal>
-  // );
-
-  // Odometer Start/End Trip Modal
+  // Odometer start/end modal
   const renderTripModal = () => (
     <Modal
       visible={showTripModal}
@@ -643,28 +800,55 @@ export default function Dashboard() {
     >
       <View style={styles.modalOverlay}>
         <TouchableOpacity
-          // style={{ flex: 1, width: "100%" }}
           activeOpacity={1}
           onPress={() => setShowTripModal(false)}
         />
-        <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-          {/* Header */}
-          <View style={[styles.modalHeader, { borderBottomColor: theme.border }]}>
+
+        <View
+          style={[
+            styles.modalContent,
+            { backgroundColor: theme.card },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalHeader,
+              { borderBottomColor: theme.border },
+            ]}
+          >
             <View style={{ flex: 1 }}>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>
-                {tripId ? "End Odometer Trip" : "Start Odometer Trip"}
-              </Text>
-              <Text style={[styles.modalSubtitle, { color: theme.subText }]}>
+              <Text
+                style={[
+                  styles.modalTitle,
+                  { color: theme.text },
+                ]}
+              >
                 {tripId
-                  ? "Record final odometer reading & stop location tracking"
-                  : "Record starting odometer reading & start location tracking"}
+                  ? t.dashboard.endOdometerTrip
+                  : t.dashboard.startOdometerTripTitle}
+              </Text>
+
+              <Text
+                style={[
+                  styles.modalSubtitle,
+                  { color: theme.subText },
+                ]}
+              >
+                {tripId
+                  ? t.dashboard.recordFinalReading
+                  : t.dashboard.recordStartingReading}
               </Text>
             </View>
+
             <TouchableOpacity
               onPress={() => setShowTripModal(false)}
               style={styles.closeButton}
             >
-              <Ionicons name="close" size={24} color={theme.text} />
+              <Ionicons
+                name="close"
+                size={24}
+                color={theme.text}
+              />
             </TouchableOpacity>
           </View>
 
@@ -673,15 +857,23 @@ export default function Dashboard() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: 32 }}
           >
-            {/* Odometer Input */}
             <View style={styles.inputSection}>
-              <Text style={[styles.inputLabel, { color: theme.text }]}>
-                Odometer Reading (KM)
+              <Text
+                style={[
+                  styles.inputLabel,
+                  { color: theme.text },
+                ]}
+              >
+                {t.dashboard.odometerReading}
               </Text>
+
               <View
                 style={[
                   styles.inputWrapper,
-                  { borderColor: theme.border, backgroundColor: theme.background },
+                  {
+                    borderColor: theme.border,
+                    backgroundColor: theme.background,
+                  },
                 ]}
               >
                 <Ionicons
@@ -690,30 +882,51 @@ export default function Dashboard() {
                   color={theme.primary}
                   style={styles.inputIcon}
                 />
+
                 <TextInput
-                  placeholder={tripId ? "Enter ending KM" : "Enter starting KM"}
+                  placeholder={
+                    tripId
+                      ? t.dashboard.enterEndingKm
+                      : t.dashboard.enterStartingKm
+                  }
                   placeholderTextColor={theme.subText}
                   keyboardType="numeric"
                   value={tripId ? endKm : startKm}
-                  onChangeText={tripId ? setEndKm : setStartKm}
-                  style={[styles.textInput, { color: theme.text }]}
+                  onChangeText={
+                    tripId ? setEndKm : setStartKm
+                  }
+                  style={[
+                    styles.textInput,
+                    { color: theme.text },
+                  ]}
                 />
               </View>
             </View>
 
-            {/* Photo Section */}
             <View style={styles.photoSection}>
               <View style={styles.photoLabelRow}>
-                <Text style={[styles.inputLabel, { color: theme.text }]}>
-                  Odometer Photo
+                <Text
+                  style={[
+                    styles.inputLabel,
+                    { color: theme.text },
+                  ]}
+                >
+                  {t.dashboard.odometerPhoto}
                 </Text>
+
                 {isCompressing && (
                   <View style={styles.compressingBadge}>
-                    <ActivityIndicator size="small" color={theme.primary} />
+                    <ActivityIndicator
+                      size="small"
+                      color={theme.primary}
+                    />
                     <Text
-                      style={[styles.compressingText, { color: theme.primary }]}
+                      style={[
+                        styles.compressingText,
+                        { color: theme.primary },
+                      ]}
                     >
-                      Compressing...
+                      {t.dashboard.compressing}
                     </Text>
                   </View>
                 )}
@@ -722,9 +935,12 @@ export default function Dashboard() {
               {(tripId ? endImage : startImage) ? (
                 <View style={styles.imagePreviewContainer}>
                   <Image
-                    source={{ uri: (tripId ? endImage : startImage)?.uri }}
+                    source={{
+                      uri: (tripId ? endImage : startImage)?.uri,
+                    }}
                     style={styles.imagePreview}
                   />
+
                   <View style={styles.imageInfoOverlay}>
                     <View style={styles.compressionBadge}>
                       <Ionicons
@@ -732,86 +948,143 @@ export default function Dashboard() {
                         size={14}
                         color="#10b981"
                       />
-                      <Text style={styles.compressionText}>Compressed</Text>
+                      <Text style={styles.compressionText}>
+                        {t.dashboard.compressed}
+                      </Text>
                     </View>
                   </View>
+
                   <TouchableOpacity
                     style={styles.retakeButton}
                     onPress={() =>
-                      clickPhoto(tripId ? setEndImage : setStartImage)
+                      clickPhoto(
+                        tripId ? setEndImage : setStartImage
+                      )
                     }
                   >
-                    <Ionicons name="camera" size={16} color="#fff" />
-                    <Text style={styles.retakeText}>Retake Photo</Text>
+                    <Ionicons
+                      name="camera"
+                      size={16}
+                      color="#fff"
+                    />
+                    <Text style={styles.retakeText}>
+                      {t.dashboard.retakePhoto}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               ) : (
                 <TouchableOpacity
                   style={[
                     styles.photoButton,
-                    { borderColor: theme.border, backgroundColor: theme.background },
+                    {
+                      borderColor: theme.border,
+                      backgroundColor: theme.background,
+                    },
                   ]}
                   onPress={() =>
-                    clickPhoto(tripId ? setEndImage : setStartImage)
+                    clickPhoto(
+                      tripId ? setEndImage : setStartImage
+                    )
                   }
                   disabled={isCompressing}
                 >
                   <View
                     style={[
                       styles.cameraIconWrapper,
-                      { backgroundColor: theme.primary + "20" },
+                      {
+                        backgroundColor: theme.primary + "20",
+                      },
                     ]}
                   >
-                    <Ionicons name="camera" size={32} color={theme.primary} />
+                    <Ionicons
+                      name="camera"
+                      size={32}
+                      color={theme.primary}
+                    />
                   </View>
-                  <Text style={[styles.photoButtonText, { color: theme.text }]}>
-                    Capture Odometer
+
+                  <Text
+                    style={[
+                      styles.photoButtonText,
+                      { color: theme.text },
+                    ]}
+                  >
+                    {t.dashboard.captureOdometer}
                   </Text>
+
                   <Text
                     style={[
                       styles.photoButtonSubtext,
                       { color: theme.subText },
                     ]}
                   >
-                    Take a clear photo of your odometer reading
+                    {t.dashboard.captureOdometerDescription}
                   </Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            {/* Action Buttons */}
             <View style={styles.actionButtons}>
               <TouchableOpacity
-                style={[styles.cancelButton, { borderColor: theme.border }]}
+                style={[
+                  styles.cancelButton,
+                  { borderColor: theme.border },
+                ]}
                 onPress={() => setShowTripModal(false)}
               >
-                <Text style={[styles.cancelButtonText, { color: theme.text }]}>
-                  Cancel
+                <Text
+                  style={[
+                    styles.cancelButtonText,
+                    { color: theme.text },
+                  ]}
+                >
+                  {t.dashboard.cancel}
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[
                   styles.submitButton,
-                  { backgroundColor: tripId ? "#ef4444" : theme.primary },
+                  {
+                    backgroundColor: tripId
+                      ? "#ef4444"
+                      : theme.primary,
+                  },
                 ]}
-                onPress={tripId ? handleEndTrip : handleStartTrip}
-                disabled={isStartingTrip || isEndingTrip || isCompressing}
+                onPress={
+                  tripId ? handleEndTrip : handleStartTrip
+                }
+                disabled={
+                  isStartingTrip ||
+                  isEndingTrip ||
+                  isCompressing
+                }
               >
                 {isStartingTrip || isEndingTrip ? (
                   <>
-                    <ActivityIndicator size="small" color="#fff" />
-                    <Text style={styles.submitButtonText}>Processing...</Text>
+                    <ActivityIndicator
+                      size="small"
+                      color="#fff"
+                    />
+                    <Text style={styles.submitButtonText}>
+                      {t.dashboard.processing}
+                    </Text>
                   </>
                 ) : (
                   <>
                     <Ionicons
-                      name={tripId ? "stop-circle" : "play-circle"}
+                      name={
+                        tripId
+                          ? "stop-circle"
+                          : "play-circle"
+                      }
                       size={20}
                       color="#fff"
                     />
                     <Text style={styles.submitButtonText}>
-                      {tripId ? "End Trip & Stop Tracking" : "Start Trip & Track Location"}
+                      {tripId
+                        ? t.dashboard.endTripAndStopTracking
+                        : t.dashboard.startTripAndTrackLocation}
                     </Text>
                   </>
                 )}
@@ -825,7 +1098,10 @@ export default function Dashboard() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: theme.background }]}
+      style={[
+        styles.container,
+        { backgroundColor: theme.background },
+      ]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -834,7 +1110,7 @@ export default function Dashboard() {
         />
       }
     >
-      {/* GREETING & REALTIME TIME CARD FROM FIGMA */}
+      {/* Greeting and realtime clock */}
       <View
         style={[
           styles.greetingCard,
@@ -846,43 +1122,67 @@ export default function Dashboard() {
       >
         <View style={styles.greetingHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.greetingTitle, { color: theme.text }]}>
-              Hello, {user?.name || "Rider"}
+            <Text
+              style={[
+                styles.greetingTitle,
+                { color: theme.text },
+              ]}
+            >
+              {t.dashboard.hello},{" "}
+              {user?.name || t.dashboard.rider}
             </Text>
 
-            {/* REALTIME CLOCK & SUN/MOON INDICATOR */}
             <View style={styles.clockRow}>
               <Ionicons
                 name={timeInfo.icon as any}
                 size={16}
                 color={timeInfo.color}
               />
-              <Text style={[styles.clockText, { color: theme.text }]}>
+
+              <Text
+                style={[
+                  styles.clockText,
+                  { color: theme.text },
+                ]}
+              >
                 {moment(currentTime).format("hh:mm:ss A")}
               </Text>
+
               <View
                 style={[
                   styles.timeTag,
-                  { backgroundColor: `${timeInfo.color}15` },
+                  {
+                    backgroundColor: `${timeInfo.color}15`,
+                  },
                 ]}
               >
-                <Text style={[styles.timeTagText, { color: timeInfo.color }]}>
+                <Text
+                  style={[
+                    styles.timeTagText,
+                    { color: timeInfo.color },
+                  ]}
+                >
                   {timeInfo.label}
                 </Text>
               </View>
             </View>
 
-            <Text style={[styles.greetingSubtitle, { color: theme.subText }]}>
-              Ready to manage active delivery tasks
+            <Text
+              style={[
+                styles.greetingSubtitle,
+                { color: theme.subText },
+              ]}
+            >
+              {t.dashboard.readyToManageTasks}
             </Text>
           </View>
         </View>
       </View>
 
-      {/* CONTINUOUS LOCATION TRACKING & TRIP MANAGEMENT CARD */}
+      {/* Location tracking and trip management */}
       {renderLocationStatus()}
 
-      {/* ROUTE SUMMARY STATS CARD */}
+      {/* Route summary */}
       {activeTrip ? (
         <View
           style={[
@@ -894,9 +1194,16 @@ export default function Dashboard() {
           ]}
         >
           <View style={styles.statsHeader}>
-            <Text style={[styles.statsTitle, { color: theme.text }]}>
-              Assigned Route #{activeTrip.routeIndex || 1}
+            <Text
+              style={[
+                styles.statsTitle,
+                { color: theme.text },
+              ]}
+            >
+              {t.dashboard.assignedRoute} #
+              {activeTrip.routeIndex || 1}
             </Text>
+
             <View
               style={[
                 styles.statusBadge,
@@ -904,7 +1211,10 @@ export default function Dashboard() {
               ]}
             >
               <Text
-                style={[styles.statusBadgeText, { color: theme.primary }]}
+                style={[
+                  styles.statusBadgeText,
+                  { color: theme.primary },
+                ]}
               >
                 {activeTrip.status.toUpperCase()}
               </Text>
@@ -913,33 +1223,67 @@ export default function Dashboard() {
 
           <View style={styles.statsGrid}>
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {activeTrip.distanceKm} km
+              <Text
+                style={[
+                  styles.statValue,
+                  { color: theme.text },
+                ]}
+              >
+                {activeTrip.distanceKm} {t.dashboard.km}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.subText }]}>
-                Total Distance
+
+              <Text
+                style={[
+                  styles.statLabel,
+                  { color: theme.subText },
+                ]}
+              >
+                {t.dashboard.totalDistance}
               </Text>
             </View>
 
             <View style={styles.statDivider} />
 
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {activeTrip.durationHours} hrs
+              <Text
+                style={[
+                  styles.statValue,
+                  { color: theme.text },
+                ]}
+              >
+                {activeTrip.durationHours}{" "}
+                {t.dashboard.hours}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.subText }]}>
-                Est. Duration
+
+              <Text
+                style={[
+                  styles.statLabel,
+                  { color: theme.subText },
+                ]}
+              >
+                {t.dashboard.estimatedDuration}
               </Text>
             </View>
 
             <View style={styles.statDivider} />
 
             <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: theme.text }]}>
+              <Text
+                style={[
+                  styles.statValue,
+                  { color: theme.text },
+                ]}
+              >
                 {activeTrip.stopCount}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.subText }]}>
-                Total Stops
+
+              <Text
+                style={[
+                  styles.statLabel,
+                  { color: theme.subText },
+                ]}
+              >
+                {t.dashboard.totalStops}
               </Text>
             </View>
           </View>
@@ -948,227 +1292,387 @@ export default function Dashboard() {
         <View
           style={[
             styles.emptyCard,
-            { backgroundColor: theme.card, borderColor: theme.border },
+            {
+              backgroundColor: theme.card,
+              borderColor: theme.border,
+            },
           ]}
         >
-          <Ionicons name="bicycle-outline" size={40} color={theme.muted} />
-          <Text style={[styles.emptyTitle, { color: theme.text }]}>
-            No Active Trip Assigned
+          <Ionicons
+            name="bicycle-outline"
+            size={40}
+            color={theme.muted}
+          />
+
+          <Text
+            style={[
+              styles.emptyTitle,
+              { color: theme.text },
+            ]}
+          >
+            {t.dashboard.noActiveTrip}
           </Text>
-          <Text style={[styles.emptySubtitle, { color: theme.subText }]}>
-            Pull down to refresh or wait for dispatcher assignment.
+
+          <Text
+            style={[
+              styles.emptySubtitle,
+              { color: theme.subText },
+            ]}
+          >
+            {t.dashboard.refreshOrWait}
           </Text>
         </View>
       )}
 
-      {/* CURRENT ACTIVE TASK CARD WITH ADDRESS */}
-      {currentTask && (() => {
-        const isPickup = currentTask.type === "pickup";
-        const slotInfo = isPickup
-          ? getPickupSlotAndDelayInfo(currentTask)
-          : getDeliverySlotAndDelayInfo(currentTask);
+      {/* Current active task */}
+      {currentTask &&
+        (() => {
+          const isPickup = currentTask.type === "pickup";
 
-        return (
-          <View style={styles.sectionContainer}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-              Current Active Task
-            </Text>
+          const slotInfo = isPickup
+            ? getPickupSlotAndDelayInfo(currentTask)
+            : getDeliverySlotAndDelayInfo(currentTask);
 
-            <View
-              style={[
-                styles.taskCard,
-                {
-                  backgroundColor: taskIsDone
-                    ? isDark
-                      ? "#1E293B"
-                      : "#F1F5F9"
-                    : theme.card,
-                  borderColor: slotInfo.isDelayed && !taskIsDone ? "#EF4444" : (taskIsDone ? "#CBD5E1" : theme.border),
-                  opacity: taskIsDone ? 0.65 : 1,
-                },
-              ]}
-            >
-              <View style={styles.taskCardHeader}>
-                <View style={styles.badgeRow}>
-                  <View
-                    style={[
-                      styles.sequenceBadge,
-                      { backgroundColor: taskIsDone ? "#64748B" : theme.primary },
-                    ]}
-                  >
-                    <Text style={styles.sequenceText}>
-                      #{currentTask.index || 1}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.typeBadge,
-                      {
-                        backgroundColor: taskIsDone
-                          ? "#E2E8F0"
-                          : theme.primarySoft,
-                      },
-                    ]}
-                  >
-                    <Text
+          return (
+            <View style={styles.sectionContainer}>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: theme.text },
+                ]}
+              >
+                {t.dashboard.currentActiveTask}
+              </Text>
+
+              <View
+                style={[
+                  styles.taskCard,
+                  {
+                    backgroundColor: taskIsDone
+                      ? isDark
+                        ? "#1E293B"
+                        : "#F1F5F9"
+                      : theme.card,
+                    borderColor:
+                      slotInfo.isDelayed && !taskIsDone
+                        ? "#EF4444"
+                        : taskIsDone
+                        ? "#CBD5E1"
+                        : theme.border,
+                    opacity: taskIsDone ? 0.65 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.taskCardHeader}>
+                  <View style={styles.badgeRow}>
+                    <View
                       style={[
-                        styles.typeBadgeText,
-                        { color: taskIsDone ? "#64748B" : theme.primary },
+                        styles.sequenceBadge,
+                        {
+                          backgroundColor: taskIsDone
+                            ? "#64748B"
+                            : theme.primary,
+                        },
                       ]}
                     >
-                      {currentTask.type.toUpperCase()}
-                    </Text>
-                  </View>
-
-                  {slotInfo.isDelayed && !taskIsDone && (
-                    <View style={{ backgroundColor: "#FEE2E2", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 4 }}>
-                      <Ionicons name="alert-circle" size={12} color="#DC2626" />
-                      <Text style={{ fontSize: 10, fontWeight: "800", color: "#DC2626" }}>
-                        {slotInfo.delayText || "DELAYED"}
+                      <Text style={styles.sequenceText}>
+                        #{currentTask.index || 1}
                       </Text>
                     </View>
-                  )}
+
+                    <View
+                      style={[
+                        styles.typeBadge,
+                        {
+                          backgroundColor: taskIsDone
+                            ? "#E2E8F0"
+                            : theme.primarySoft,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.typeBadgeText,
+                          {
+                            color: taskIsDone
+                              ? "#64748B"
+                              : theme.primary,
+                          },
+                        ]}
+                      >
+                        {isPickup
+                          ? t.dashboard.pickup
+                          : t.dashboard.delivery}
+                      </Text>
+                    </View>
+
+                    {slotInfo.isDelayed && !taskIsDone && (
+                      <View
+                        style={{
+                          backgroundColor: "#FEE2E2",
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          borderRadius: 12,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <Ionicons
+                          name="alert-circle"
+                          size={12}
+                          color="#DC2626"
+                        />
+
+                        <Text
+                          style={{
+                            fontSize: 10,
+                            fontWeight: "800",
+                            color: "#DC2626",
+                          }}
+                        >
+                          {slotInfo.delayText ||
+                            t.dashboard.delayed}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {taskIsDone ? (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={18}
+                        color={theme.success}
+                      />
+
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: "800",
+                          color: theme.success,
+                        }}
+                      >
+                        {t.dashboard.completed}
+                      </Text>
+                    </View>
+                  ) : currentTask.price > 0 ? (
+                    <Text
+                      style={[
+                        styles.taskPrice,
+                        { color: theme.primary },
+                      ]}
+                    >
+                      {isPickup
+                        ? t.dashboard.estimated
+                        : t.dashboard.collect}
+                      : ₹
+                      {currentTask.price.toLocaleString("en-IN")}
+                    </Text>
+                  ) : null}
                 </View>
 
-                {taskIsDone ? (
+                <Text
+                  style={[
+                    styles.taskName,
+                    {
+                      color: taskIsDone
+                        ? theme.subText
+                        : theme.text,
+                    },
+                  ]}
+                >
+                  {currentTask.name}
+                </Text>
+
+                {slotInfo.slotText && (
                   <View
-                    style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                      marginBottom: 8,
+                      backgroundColor:
+                        slotInfo.isDelayed && !taskIsDone
+                          ? isDark
+                            ? "#3B0707"
+                            : "#FEF2F2"
+                          : isDark
+                          ? "#1E293B"
+                          : "#F8FAFC",
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                    }}
                   >
                     <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color={theme.success}
+                      name="time-outline"
+                      size={15}
+                      color={
+                        slotInfo.isDelayed && !taskIsDone
+                          ? "#EF4444"
+                          : theme.primary
+                      }
                     />
+
                     <Text
                       style={{
                         fontSize: 12,
-                        fontWeight: "800",
-                        color: theme.success,
+                        fontWeight: "700",
+                        color:
+                          slotInfo.isDelayed && !taskIsDone
+                            ? "#EF4444"
+                            : theme.text,
                       }}
                     >
-                      COMPLETED
+                      {isPickup
+                        ? t.dashboard.pickupSlot
+                        : t.dashboard.deliverySlot}
+                      : {slotInfo.slotText}
                     </Text>
+
+                    {slotInfo.reason && (
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          color: theme.subText,
+                        }}
+                        numberOfLines={1}
+                      >
+                        ({slotInfo.reason})
+                      </Text>
+                    )}
                   </View>
-                ) : currentTask.price > 0 ? (
-                  <Text style={[styles.taskPrice, { color: theme.primary }]}>
-                    {currentTask.type === "pickup" ? "Estimated :" : "Collect :"} ₹
-                    {currentTask.price.toLocaleString("en-IN")}
-                  </Text>
-                ) : null}
-              </View>
+                )}
 
-              <Text
-                style={[
-                  styles.taskName,
-                  { color: taskIsDone ? theme.subText : theme.text },
-                ]}
-              >
-                {currentTask.name}
-              </Text>
-
-              {slotInfo.slotText && (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8, backgroundColor: slotInfo.isDelayed && !taskIsDone ? (isDark ? "#3B0707" : "#FEF2F2") : (isDark ? "#1E293B" : "#F8FAFC"), paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}>
-                  <Ionicons name="time-outline" size={15} color={slotInfo.isDelayed && !taskIsDone ? "#EF4444" : theme.primary} />
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: slotInfo.isDelayed && !taskIsDone ? "#EF4444" : theme.text }}>
-                    {isPickup ? "Pickup Slot:" : "Delivery Slot:"} {slotInfo.slotText}
-                  </Text>
-                  {slotInfo.reason && (
-                    <Text style={{ fontSize: 11, color: theme.subText }} numberOfLines={1}>
-                      ({slotInfo.reason})
-                    </Text>
-                  )}
-                </View>
-              )}
-
-            {/* ENHANCED ADDRESS DISPLAY */}
-            <View
-              style={[
-                styles.addressBox,
-                {
-                  backgroundColor: theme.background,
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <Ionicons
-                name="location"
-                size={16}
-                color={taskIsDone ? "#94A3B8" : theme.primary}
-                style={{ marginTop: 2 }}
-              />
-              <Text
-                style={[
-                  styles.addressText,
-                  { color: taskIsDone ? theme.subText : theme.text },
-                ]}
-                numberOfLines={2}
-              >
-                {currentTask.address ||
-                  `Stop #${currentTask.index} Location Address`}
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
-              <TouchableOpacity
-                style={[
-                  styles.workflowBtn,
-                  {
-                    flex: 1,
-                    backgroundColor: theme.primarySoft,
-                    borderWidth: 1,
-                    borderColor: theme.border,
-                  },
-                ]}
-                onPress={() =>
-                  openMapsNavigation(
-                    currentTask.lat,
-                    currentTask.lng,
-                    currentTask.address,
-                    currentTask.name
-                  )
-                }
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="navigate-circle"
-                  size={18}
-                  color={theme.primary}
-                />
-                <Text
-                  style={[styles.workflowBtnText, { color: theme.primary }]}
+                {/* Address */}
+                <View
+                  style={[
+                    styles.addressBox,
+                    {
+                      backgroundColor: theme.background,
+                      borderColor: theme.border,
+                    },
+                  ]}
                 >
-                  Navigate
-                </Text>
-              </TouchableOpacity>
+                  <Ionicons
+                    name="location"
+                    size={16}
+                    color={
+                      taskIsDone
+                        ? "#94A3B8"
+                        : theme.primary
+                    }
+                    style={{ marginTop: 2 }}
+                  />
 
-              <TouchableOpacity
-                style={[
-                  styles.workflowBtn,
-                  {
-                    flex: 1.5,
-                    backgroundColor: taskIsDone ? "#64748B" : theme.primary,
-                  },
-                ]}
-                onPress={() => handleStartWorkflow(currentTask)}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={taskIsDone ? "eye-outline" : "arrow-forward"}
-                  size={16}
-                  color="#FFFFFF"
-                />
-                <Text style={styles.workflowBtnText}>
-                  {taskIsDone ? "View Details" : "Start Workflow"}
-                </Text>
-              </TouchableOpacity>
+                  <Text
+                    style={[
+                      styles.addressText,
+                      {
+                        color: taskIsDone
+                          ? theme.subText
+                          : theme.text,
+                      },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {currentTask.address ||
+                      t.dashboard.stopLocationAddress.replace(
+                        "{index}",
+                        String(currentTask.index || 1)
+                      )}
+                  </Text>
+                </View>
+
+                <View
+                  style={{
+                    flexDirection: "row",
+                    gap: 10,
+                    marginTop: 12,
+                  }}
+                >
+                  <TouchableOpacity
+                    style={[
+                      styles.workflowBtn,
+                      {
+                        flex: 1,
+                        backgroundColor: theme.primarySoft,
+                        borderWidth: 1,
+                        borderColor: theme.border,
+                      },
+                    ]}
+                    onPress={() =>
+                      openMapsNavigation(
+                        currentTask.lat,
+                        currentTask.lng,
+                        currentTask.address,
+                        currentTask.name
+                      )
+                    }
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="navigate-circle"
+                      size={18}
+                      color={theme.primary}
+                    />
+
+                    <Text
+                      style={[
+                        styles.workflowBtnText,
+                        { color: theme.primary },
+                      ]}
+                    >
+                      {t.dashboard.navigate}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.workflowBtn,
+                      {
+                        flex: 1.5,
+                        backgroundColor: taskIsDone
+                          ? "#64748B"
+                          : theme.primary,
+                      },
+                    ]}
+                    onPress={() =>
+
+                      handleStartWorkflow(currentTask)
+                    }
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={
+                        taskIsDone
+                          ? "eye-outline"
+                          : "arrow-forward"
+                      }
+                      size={16}
+                      color="#FFFFFF"
+                    />
+
+                    <Text style={styles.workflowBtnText}>
+                      {taskIsDone
+                        ? t.dashboard.viewDetails
+                        : t.dashboard.startWorkflow}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
-          </View>
-        </View>
-      );
-    })()}
+          );
+        })()}
 
-      {/* MODALS */}
-      {/* {renderTrackingGuide()} */}
+      {/* Modals */}
       {renderTripModal()}
     </ScrollView>
   );
@@ -1227,7 +1731,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // Professional, Compact Location Tracking & Trip Card
   trackingCard: {
     padding: 16,
     borderRadius: 18,
@@ -1342,9 +1845,11 @@ const styles = StyleSheet.create({
   setupLinkBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 4,
-    paddingVertical: 2,
-    paddingHorizontal: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 6,
   },
 
   setupLinkBtnText: {
@@ -1358,7 +1863,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  // Stats Card
   statsCard: {
     padding: 18,
     borderRadius: 20,
@@ -1532,7 +2036,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  // Guide Modal
+  // Tracking guide styles retained for future use
   guideOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.55)",
@@ -1630,7 +2134,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  // Modal / General
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.6)",

@@ -1,3 +1,4 @@
+
 import { useAuth } from "@/context/useAuth";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -11,16 +12,20 @@ import {
   View,
 } from "react-native";
 import { useTheme } from "../../../context/ThemeContext";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function RiderProfile() {
   const { theme, isDark } = useTheme();
   const { user, logout } = useAuth();
 
+  const { t } = useTranslation();
+  const rp = t.riderProfile;
+
   const handleLogout = async () => {
-    Alert.alert("Logout", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(rp.logoutTitle, rp.logoutMessage, [
+      { text: rp.cancel, style: "cancel" },
       {
-        text: "Logout",
+        text: rp.logout,
         style: "destructive",
         onPress: async () => {
           try {
@@ -63,48 +68,109 @@ export default function RiderProfile() {
           </Text>
         </View>
 
-        <Text style={[styles.name, { color: theme.text }]}>{user?.name || "Rider User"}</Text>
-        <Text style={[styles.phone, { color: theme.subText }]}>{user?.phone || "+91 9876543210"}</Text>
+        <Text style={[styles.name, { color: theme.text }]}>
+          {user?.name || rp.riderUser}
+        </Text>
 
-        <View style={[styles.plantBadge, { backgroundColor: theme.primarySoft }]}>
-          <Ionicons name="location-outline" size={14} color={theme.primary} />
+        <Text style={[styles.phone, { color: theme.subText }]}>
+          {user?.phone || "+91 9876543210"}
+        </Text>
+
+        <View
+          style={[
+            styles.plantBadge,
+            { backgroundColor: theme.primarySoft },
+          ]}
+        >
+          <Ionicons
+            name="location-outline"
+            size={14}
+            color={theme.primary}
+          />
           <Text style={[styles.plantText, { color: theme.primary }]}>
-            Assigned Plant: {user?.plantName || "Delhi Central"}
+            {rp.assignedPlant}: {user?.plantName || rp.defaultPlant}
           </Text>
         </View>
       </View>
 
       {/* RIDER PERFORMANCE STATS */}
       <View style={styles.statsRow}>
-        <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <Text style={[styles.statValue, { color: theme.text }]}>1,247</Text>
-          <Text style={[styles.statLabel, { color: theme.subText }]}>Total Orders</Text>
+        <View
+          style={[
+            styles.statCard,
+            { backgroundColor: theme.card, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.statValue, { color: theme.text }]}>
+            1,247
+          </Text>
+          <Text style={[styles.statLabel, { color: theme.subText }]}>
+            {rp.totalOrders}
+          </Text>
         </View>
 
-        <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <Text style={[styles.statValue, { color: theme.text }]}>98.5%</Text>
-          <Text style={[styles.statLabel, { color: theme.subText }]}>On-Time Delivery</Text>
+        <View
+          style={[
+            styles.statCard,
+            { backgroundColor: theme.card, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.statValue, { color: theme.text }]}>
+            98.5%
+          </Text>
+          <Text style={[styles.statLabel, { color: theme.subText }]}>
+            {rp.onTimeDelivery}
+          </Text>
         </View>
 
-        <View style={[styles.statCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <Text style={[styles.statValue, { color: theme.text }]}>4.9 ★</Text>
-          <Text style={[styles.statLabel, { color: theme.subText }]}>Rider Rating</Text>
+        <View
+          style={[
+            styles.statCard,
+            { backgroundColor: theme.card, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.statValue, { color: theme.text }]}>
+            4.9 ★
+          </Text>
+          <Text style={[styles.statLabel, { color: theme.subText }]}>
+            {rp.riderRating}
+          </Text>
         </View>
       </View>
 
       {/* QUICK ACTIONS MENU */}
-      <View style={[styles.menuCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <View
+        style={[
+          styles.menuCard,
+          { backgroundColor: theme.card, borderColor: theme.border },
+        ]}
+      >
         <TouchableOpacity
           style={styles.menuRow}
           onPress={() => router.push("/(rider)/wallet")}
         >
           <View style={styles.menuLeft}>
-            <View style={[styles.iconBg, { backgroundColor: theme.primarySoft }]}>
-              <Ionicons name="wallet-outline" size={20} color={theme.primary} />
+            <View
+              style={[
+                styles.iconBg,
+                { backgroundColor: theme.primarySoft },
+              ]}
+            >
+              <Ionicons
+                name="wallet-outline"
+                size={20}
+                color={theme.primary}
+              />
             </View>
-            <Text style={[styles.menuLabel, { color: theme.text }]}>Wallet & Payouts</Text>
+            <Text style={[styles.menuLabel, { color: theme.text }]}>
+              {rp.walletPayouts}
+            </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.subText} />
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={theme.subText}
+          />
         </TouchableOpacity>
 
         <View style={styles.menuDivider} />
@@ -114,12 +180,27 @@ export default function RiderProfile() {
           onPress={() => router.navigate("/(rider)/notifications")}
         >
           <View style={styles.menuLeft}>
-            <View style={[styles.iconBg, { backgroundColor: theme.primarySoft }]}>
-              <Ionicons name="notifications-outline" size={20} color={theme.primary} />
+            <View
+              style={[
+                styles.iconBg,
+                { backgroundColor: theme.primarySoft },
+              ]}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={20}
+                color={theme.primary}
+              />
             </View>
-            <Text style={[styles.menuLabel, { color: theme.text }]}>Notifications</Text>
+            <Text style={[styles.menuLabel, { color: theme.text }]}>
+              {rp.notifications}
+            </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.subText} />
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={theme.subText}
+          />
         </TouchableOpacity>
 
         <View style={styles.menuDivider} />
@@ -129,19 +210,34 @@ export default function RiderProfile() {
           onPress={() => router.push("/(rider)/settings/index" as any)}
         >
           <View style={styles.menuLeft}>
-            <View style={[styles.iconBg, { backgroundColor: theme.primarySoft }]}>
-              <Ionicons name="settings-outline" size={20} color={theme.primary} />
+            <View
+              style={[
+                styles.iconBg,
+                { backgroundColor: theme.primarySoft },
+              ]}
+            >
+              <Ionicons
+                name="settings-outline"
+                size={20}
+                color={theme.primary}
+              />
             </View>
-            <Text style={[styles.menuLabel, { color: theme.text }]}>App Settings</Text>
+            <Text style={[styles.menuLabel, { color: theme.text }]}>
+              {rp.appSettings}
+            </Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.subText} />
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={theme.subText}
+          />
         </TouchableOpacity>
       </View>
 
       {/* LOGOUT BUTTON */}
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
         <Ionicons name="log-out-outline" size={20} color="#FFFFFF" />
-        <Text style={styles.logoutText}>Log Out Account</Text>
+        <Text style={styles.logoutText}>{rp.logoutAccount}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

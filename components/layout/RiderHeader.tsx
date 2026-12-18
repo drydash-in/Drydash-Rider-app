@@ -5,6 +5,7 @@ import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
+import LanguageSwitcher from "../LanguageSwitcher";
 
 export function RiderHeader() {
   const insets = useSafeAreaInsets();
@@ -35,7 +36,7 @@ export function RiderHeader() {
       style={[
         styles.container,
         {
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top -8,
           backgroundColor: theme.card,
           borderBottomColor: theme.border,
         },
@@ -52,6 +53,10 @@ export function RiderHeader() {
             </View>
           ) : null}
         </View>
+        {/* Language Switcher  */}
+        <View>
+         <LanguageSwitcher/>
+        </View>
       </View>
 
       {/* RIGHT */}
@@ -66,7 +71,7 @@ export function RiderHeader() {
             color={theme.text}
           />
         </TouchableOpacity>
-
+  
         {/* THEME TOGGLE */}
         <TouchableOpacity
           onPress={toggleTheme}
@@ -123,6 +128,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    position:"relative"
   },
 
   logo: {
@@ -141,11 +147,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
+    position:"absolute",
+     bottom:-15,
+     left:30
   },
 
   plantText: {
-    fontSize: 10,
-    fontWeight: "700",
+    // fontSize: 10,
+    fontSize: 9,
+    // fontWeight: "500",
+    fontWeight: "700",  
     textTransform: "uppercase",
   },
 
