@@ -44,7 +44,7 @@ const { height } = Dimensions.get("window");
 export default function Dashboard() {
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
-  const { activeTrip, refreshActiveTrip , isTripStartedCheck , setTripStartedCheck } = useRiderData();
+  const { activeTrip, refreshActiveTrip , isTripStartedCheck , setTripStartedCheck , checkIsTripStartedToday} = useRiderData();
   const { t } = useTranslation();
   const { notify } = useNotification();
 
@@ -77,7 +77,6 @@ export default function Dashboard() {
   const [isEndingTrip, setIsEndingTrip] = useState<boolean>(false);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
 
-  // Realtime clock
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
@@ -94,6 +93,8 @@ export default function Dashboard() {
     fetchTripData();
   }, [fetchTripData]);
 
+ 
+ console.log(isTripStartedCheck, "%%%%%%%%%%#@$%!@#%!@%")
   // Restore open odometer trip
   const restoreOpenTrip = useCallback(async () => {
     try {
@@ -130,8 +131,16 @@ export default function Dashboard() {
   }, [user?._id]);
 
   useEffect(() => {
+    console.log("#EWQFARFASF , EFEECT CALLED##$#$@$" )
     restoreOpenTrip();
-  }, [restoreOpenTrip]);
+  }, []);
+  
+  useEffect( () => {
+    console.log("i am in another focus effect")
+    checkIsTripStartedToday();
+  },[])
+  
+  
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -139,7 +148,7 @@ export default function Dashboard() {
     await restoreOpenTrip();
     setRefreshing(false);
   };
-
+  
   // Tracking setup guide status
   const trackingGuideKey = user?._id
     ? `tracking_setup_seen_${user._id}`
@@ -287,8 +296,6 @@ export default function Dashboard() {
     }
 
     setIsStartingTrip(true);
-    setTripStartedCheck(true);
-
     const form = new FormData();
     form.append("riderId", user._id);
     form.append("startKm", startKm);
@@ -308,23 +315,16 @@ export default function Dashboard() {
       });
 
       const json = await res.json();
-
+    
+      
       if (res.ok) {
         setTripId(json.trip?._id || json._id);
         setShowTripModal(false);
+        setTripStartedCheck(true);
 
         if (!isTracking) {
           await toggleTracking();
         }
-
-        // showAlert({
-        //   title: t.dashboard.tripStarted,
-        //   message: t.dashboard.tripStartedMessage,
-        //   variant: "success",
-        //   buttons: [
-        //     { text: t.dashboard.okay, style: "primary" },
-        //   ],
-        // });
 
         notify({
           title: t.dashboard.tripStarted,
@@ -353,7 +353,6 @@ export default function Dashboard() {
       });
     } finally {
       setIsStartingTrip(false);
-      setTripStartedCheck(true);
     }
   };
 

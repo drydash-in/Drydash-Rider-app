@@ -3,7 +3,7 @@ import { VRPTrip, VRPStop, vrpTripService } from "@/services/api/vrpTripService"
 import { API_V1_BASE_URL } from "@/constants/apiConfig";
 
 /* ================= TYPES ================= */
-
+console.log("THIS DATA UPDATED AGAIN AND AGAIN")
 export type Pickup = {
   _id: string;
   Name: string;
@@ -60,7 +60,7 @@ export const RiderDataProvider = ({
   const [loadingTrip, setLoadingTrip] = useState<boolean>(false);
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
-  const [isTripStartedCheck , setTripStartedCheck] = useState(false);
+  const [isTripStartedCheck , setTripStartedCheck] = useState(true);
   
   const refreshActiveTrip = useCallback(async (riderId: string, email?: string) => {
     if (!riderId) return null;
@@ -115,7 +115,14 @@ export const RiderDataProvider = ({
     if (!riderId) return false;
     try {
       const res = await fetch(`${API_V1_BASE_URL}/shifts/active/${riderId}`);
-      if (!res.ok) return false;
+
+      if (!res.ok){
+        setTripStartedCheck(res.hasActiveTrip); 
+          return false;
+        }
+        setTripStartedCheck(res.hasActiveTrip);
+
+    console.log("$%%$%$% Data ")
       const json = await res.json();
       return Boolean(json.hasActiveTrip && json.trip);
     } catch (e) {
