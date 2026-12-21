@@ -36,6 +36,8 @@ type RiderDataContextType = {
   loadingTrip: boolean;
   refreshActiveTrip: (riderId: string, email?: string) => Promise<VRPTrip | null>;
   checkIsTripStartedToday: (riderId: string) => Promise<boolean>;
+  isTripStartedCheck: boolean;
+  setTripStartedCheck: React.Dispatch<React.SetStateAction<boolean>>;
   
   // Legacy / Filtered Lists
   pickups: Pickup[];
@@ -60,13 +62,37 @@ export const RiderDataProvider = ({
   const [loadingTrip, setLoadingTrip] = useState<boolean>(false);
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
-  const [isTripStartedCheck , setTripStartedCheck] = useState(true);
-  
+  const [isTripStartedCheck, setTripStartedCheck] = useState<boolean>(false);
+
+  const checkIsTripStartedToday = useCallback(async (riderId: string): Promise<boolean> => {
+    if (!riderId) {
+      setTripStartedCheck(false);
+      return false;
+    }
+    try {
+      const res = await fetch(`${API_V1_BASE_URL}/shifts/active/${riderId}`);
+      if (!res.ok) {
+        setTripStartedCheck(false);
+        return false;
+      }
+      const json = await res.json();
+      const isStarted = Boolean(json?.hasActiveTrip && json?.trip);
+      setTripStartedCheck(isStarted);
+      return isStarted;
+    } catch (e) {
+      console.warn("checkIsTripStartedToday error:", e);
+      return false;
+    }
+  }, []);
+
   const refreshActiveTrip = useCallback(async (riderId: string, email?: string) => {
     if (!riderId) return null;
     setLoadingTrip(true);
     try {
-      const trip = await vrpTripService.getAssignedTrip(riderId, email);
+      const [trip] = await Promise.all([
+        vrpTripService.getAssignedTrip(riderId, email),
+        checkIsTripStartedToday(riderId),
+      ]);
       setActiveTrip(trip);
 
       if (trip && trip.stops) {
@@ -111,25 +137,6 @@ export const RiderDataProvider = ({
     }
   }, []);
 
-  const checkIsTripStartedToday = useCallback(async (riderId: string): Promise<boolean> => {
-    if (!riderId) return false;
-    try {
-      const res = await fetch(`${API_V1_BASE_URL}/shifts/active/${riderId}`);
-
-      if (!res.ok){
-        setTripStartedCheck(res.hasActiveTrip); 
-          return false;
-        }
-        setTripStartedCheck(res.hasActiveTrip);
-
-    console.log("$%%$%$% Data")
-      const json = await res.json();
-      return Boolean(json.hasActiveTrip && json.trip);
-    } catch (e) {
-      console.warn("checkIsTripStartedToday error:", e);
-      return false;
-    }
-  }, []);
 
   const addPickupRealtime = (pickup: Pickup) => {
     setPickups((prev) => {
