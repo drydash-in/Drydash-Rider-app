@@ -42,6 +42,7 @@ import {
 } from "react-native";
 import { useTheme } from "../../../../context/ThemeContext";
 import { getDeliverySlotAndDelayInfo } from "@/utils/slotDelayHelper";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /* ===================== INTERFACES ===================== */
 
@@ -112,7 +113,14 @@ interface QrPaymentPayload {
   remainingSeconds?: number;
 }
 
-type DeliveryActionMode = "deliver" | "cash" | null;
+interface BusinessQrPayload {
+  _id?: string;
+  name?: string;
+  imageUrl?: string;
+  isDefault?: boolean;
+}
+
+type DeliveryActionMode = "deliver" | "cash" | "business_qr" | null;
 
 /* ===================== COMPONENT ===================== */
 
@@ -120,6 +128,7 @@ import { useRiderData } from "@/context/RiderDataContext";
 import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 export default function DeliveredOrderDetails() {
+  const insets = useSafeAreaInsets();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { activeTrip, checkIsTripStartedToday } = useRiderData();
   const [loading, setLoading] = useState(true);
@@ -154,6 +163,10 @@ export default function DeliveredOrderDetails() {
   const [showFollowupPickupPrompt, setShowFollowupPickupPrompt] = useState(false);
   const [creatingFollowupPickup, setCreatingFollowupPickup] = useState(false);
   const [paymentOptionVisible, setPaymentOptionVisible] = useState(false);
+  const [qrSubOptionVisible, setQrSubOptionVisible] = useState(false);
+  const [businessQrVisible, setBusinessQrVisible] = useState(false);
+  const [businessQrLoading, setBusinessQrLoading] = useState(false);
+  const [businessQr, setBusinessQr] = useState<BusinessQrPayload | null>(null);
   const [qrVisible, setQrVisible] = useState(false);
   const [qrLoading, setQrLoading] = useState(false);
   const [qrCancelling, setQrCancelling] = useState(false);
@@ -179,7 +192,7 @@ export default function DeliveredOrderDetails() {
   const [callTarget, setCallTarget] = useState<RiderCallTarget | null>(null);
 
   const { theme, isDark } = useTheme();
-  const { user } = useAuth();
+  const { user, token: authToken } = useAuth();
 
   const API_URL = API_AUTH_URL;
   const base_url = API_V1_BASE_URL;
@@ -240,6 +253,9 @@ export default function DeliveredOrderDetails() {
       }
 
       const phone = normalizePhoneForWhatsApp(order?.contactNo);
+
+      console.log("Sending Wati template for delivered order:", orderId, "to phone:", phone);
+
       if (!phone) return false;
 
       const templatePayload = {
@@ -268,6 +284,49 @@ export default function DeliveredOrderDetails() {
       return false;
     }
   };
+
+  const sendWhatsAppTemplateCollection = async (orderIdParam?: string) => {
+    try {
+      if (!isWatiCustomer(order)) {
+        console.log("Skipping Wati template - platform_type is not wati:", order?.platform_type);
+        return false;
+      }
+
+      const phone = normalizePhoneForWhatsApp(order?.contactNo);
+
+     console.log("Sending Wati template for collection order:", orderId, "to phone:", phone);
+
+     if (!phone) return false;
+
+     const templatePayload = {
+        template_name: "sudhanshu_collection_under_2k",
+        broadcast_name: `sudhanshu_collection_under_2k_${orderId}_${Date.now()}`,
+        parameters: [
+          { name: "name", value: order?.customerName || "Customer"},
+          {name:"total_bill", value: String(order?.totalAmount || 0)}
+        ],
+      };
+
+
+      const sendRes = await fetch(
+        `${wattiUri}/sendTemplateMessage?whatsappNumber=${phone}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(templatePayload),
+        },
+      );
+
+      return sendRes.ok;
+    }catch(error){
+      console.log("Error sending collection template:", error)
+
+      return false;
+    }
+  }
 
   const sendWhatsAppTemplateRescheduleNoCall = async (
     orderIdParam?: string,
@@ -452,7 +511,48 @@ export default function DeliveredOrderDetails() {
     return json;
   };
 
-  const markCashPaymentPaid = async () => {
+  const uploadPaymentProof = async () => {
+    if (!deliveryImage || deliveryImage === "uri") {
+      throw new Error("Payment proof image is required");
+    }
+
+    const formData = new FormData();
+    const isWeb = Platform.OS === "web";
+    const filename =
+      deliveryImage.split("/").pop() || `payment_proof_${Date.now()}.jpg`;
+
+    if (isWeb) {
+      const blob = await uriToBlob(deliveryImage);
+      formData.append("image", blob as any, filename);
+    } else {
+      formData.append("image", {
+        uri: deliveryImage,
+        name: filename,
+        type: "image/jpeg",
+      } as any);
+    }
+
+    const res = await fetch(`${base_url}/rider/uploadPaymentProof/${orderId}`, {
+      method: "POST",
+      body: formData,
+      headers: {
+        "x-client-type": "mobile",
+        Accept: "application/json",
+      },
+    });
+
+    const json = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      throw new Error(json?.message || "Failed to upload payment proof");
+    }
+
+    return json;
+  };
+
+  const markManualPaymentPaid = async (
+    paymentMode: "cash" | "bussiness_qr" = "cash",
+  ) => {
     if (!order?.order_id) {
       throw new Error("Order ID missing");
     }
@@ -465,14 +565,14 @@ export default function DeliveredOrderDetails() {
           "Content-Type": "application/json",
           "x-client-type": "mobile",
         },
-        body: JSON.stringify({ paymentMode: "cash" }),
+        body: JSON.stringify({ paymentMode }),
       },
     );
 
     const json = await res.json().catch(() => null);
 
     if (!res.ok) {
-      throw new Error(json?.message || "Failed to mark cash payment as paid");
+      throw new Error(json?.message || "Failed to mark payment as paid");
     }
 
     return json;
@@ -527,16 +627,20 @@ export default function DeliveredOrderDetails() {
 
   const completeDeliveredFlow = async ({
     requireProofImage = false,
-    markCashPaid = false,
+    requirePaymentProofImage = false,
+    manualPaymentMode = null,
   }: {
     requireProofImage?: boolean;
-    markCashPaid?: boolean;
+    requirePaymentProofImage?: boolean;
+    manualPaymentMode?: "cash" | "bussiness_qr" | null;
   }) => {
     if (user?._id) {
       const isTripStarted = await checkIsTripStartedToday(user._id);
       if (!isTripStarted) {
         setShowConfirm(false);
         setPaymentOptionVisible(false);
+        setQrSubOptionVisible(false);
+        setBusinessQrVisible(false);
         setQrVisible(false);
         showAlert({
           title: "Trip / Shift Not Started 🛑",
@@ -563,20 +667,25 @@ export default function DeliveredOrderDetails() {
       setDelivering(true);
       setShowConfirm(false);
       setPaymentOptionVisible(false);
+      setQrSubOptionVisible(false);
+      setBusinessQrVisible(false);
       setQrVisible(false);
 
       if (requireProofImage) {
         await uploadDeliveryProof();
       }
 
-      if (markCashPaid) {
-        await markCashPaymentPaid();
+      if (requirePaymentProofImage) {
+        await uploadPaymentProof();
+      }
+
+      if (manualPaymentMode) {
+        await markManualPaymentPaid(manualPaymentMode);
       }
 
       await updateStatusTo(orderId, "delivered");
 
-      if(platformCheck !== "app"){
-        console.log("i am caledddd")
+      if (isWatiCustomer(order)) {
         await sendWhatsAppTemplateDelivered();
       }
       // await sendWhatsAppTemplateDelivered();   // don't want to send whatsapp template for delivered flow as per new requirement
@@ -616,11 +725,49 @@ export default function DeliveredOrderDetails() {
       setQrPayment(json);
       setQrRemainingSeconds(Number(json?.remainingSeconds || 0));
       setPaymentOptionVisible(false);
+      setQrSubOptionVisible(false);
       setQrVisible(true);
     } catch (error) {
       console.error("QR generation error:", error);
     } finally {
       setQrLoading(false);
+    }
+  };
+
+  const showBusinessQrPayment = async () => {
+    try {
+      setBusinessQrLoading(true);
+      const res = await fetch(`${base_url}/admin/business-qr/default`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "x-client-type": "mobile",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+      });
+
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.message || "Failed to fetch Business QR");
+      }
+
+      if (!json?.qr?.imageUrl) {
+        Alert.alert("No Business QR", "No default Business QR is configured.");
+        return;
+      }
+
+      setBusinessQr(json.qr);
+      setPaymentOptionVisible(false);
+      setQrSubOptionVisible(false);
+      setBusinessQrVisible(true);
+    } catch (error: any) {
+      console.error("Business QR fetch error:", error);
+      Alert.alert(
+        "Error",
+        error?.message || "Unable to load default Business QR.",
+      );
+    } finally {
+      setBusinessQrLoading(false);
     }
   };
 
@@ -734,15 +881,15 @@ export default function DeliveredOrderDetails() {
 
       // 2️⃣ Send WhatsApp
       if (answered) {
-        if(platformCheck === "app"){
+        if (isWatiCustomer(order)) {
           await sendWhatsAppTemplateRescheduleWithCall(
-          orderIdParam,
-          newDate ?? undefined,
-        ); 
+            orderIdParam,
+            newDate ?? undefined,
+          );
         }
         console.log("reschedule and customer picked the call");
       } else {
-        if(platformCheck === "app"){
+        if (isWatiCustomer(order)) {
           await sendWhatsAppTemplateRescheduleNoCall(orderIdParam);
         }
       }
@@ -889,6 +1036,18 @@ export default function DeliveredOrderDetails() {
         setOrderToReschedule(null);
         return true;
       }
+      if (businessQrVisible) {
+        setBusinessQrVisible(false);
+        return true;
+      }
+      if (qrSubOptionVisible) {
+        setQrSubOptionVisible(false);
+        return true;
+      }
+      if (paymentOptionVisible) {
+        setPaymentOptionVisible(false);
+        return true;
+      }
       if (showCamera) {
         setShowCamera(false);
         return true;
@@ -915,6 +1074,9 @@ export default function DeliveredOrderDetails() {
   }, [
     returnVisible,
     rescheduleVisible,
+    businessQrVisible,
+    qrSubOptionVisible,
+    paymentOptionVisible,
     showCamera,
     showConfirm,
     showFollowupPickupPrompt,
@@ -970,18 +1132,49 @@ export default function DeliveredOrderDetails() {
 
   if (loading || !order) {
     return (
-      <ScrollView
-        style={{ flex: 1, backgroundColor: theme.background }}
-        contentContainerStyle={{ padding: 16 }}
-      >
-       <AlertComponent/> 
-        <SkeletonHeader />
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </ScrollView>
+      <View style={{ flex: 1, backgroundColor: theme.background }}>
+        <View
+          style={[
+            styles.header,
+            {
+              backgroundColor: isDark ? theme.card : theme.primary,
+              borderBottomColor: theme.border,
+              paddingTop: insets.top + 8,
+            },
+          ]}
+        >
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons
+              name="arrow-back"
+              size={22}
+              color={isDark ? theme.text : "#fff"}
+            />
+          </TouchableOpacity>
+
+          <Text
+            style={[styles.headerTitle, { color: isDark ? theme.text : "#fff" }]}
+          >
+            Shiptos
+          </Text>
+
+          <View style={{ width: 36 }} />
+        </View>
+
+        <ScrollView
+          style={{ flex: 1, backgroundColor: theme.background }}
+          contentContainerStyle={{
+            padding: 16,
+            paddingBottom: insets.bottom + 32,
+          }}
+        >
+          <SkeletonHeader />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </ScrollView>
+      </View>
     );
   }
 
@@ -1001,8 +1194,15 @@ export default function DeliveredOrderDetails() {
     setShowCamera(true);
   };
 
+  const onBusinessQrDonePress = () => {
+    setBusinessQrVisible(false);
+    setActionMode("business_qr");
+    setDeliveryImage(null);
+    setShowCamera(true);
+  };
+
   const skipCapture = () => {
-    if (actionMode === "cash") {
+    if (actionMode === "cash" || actionMode === "business_qr") {
       return;
     }
 
@@ -1015,7 +1215,7 @@ export default function DeliveredOrderDetails() {
     try {
       await completeDeliveredFlow({
         requireProofImage: false,
-        markCashPaid: false,
+        manualPaymentMode: null,
       });
     } catch (err) {
       console.error(err);
@@ -1026,7 +1226,18 @@ export default function DeliveredOrderDetails() {
     try {
       await completeDeliveredFlow({
         requireProofImage: true,
-        markCashPaid: true,
+        manualPaymentMode: "cash",
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const confirmBusinessQrCollection = async () => {
+    try {
+      await completeDeliveredFlow({
+        requirePaymentProofImage: true,
+        manualPaymentMode: "bussiness_qr",
       });
     } catch (err) {
       console.error(err);
@@ -1083,11 +1294,7 @@ export default function DeliveredOrderDetails() {
   /* ===================== UI ===================== */
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={{ paddingBottom: 120 }}
-      showsVerticalScrollIndicator={false}
-    >
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
       {/* HEADER */}
       <View
         style={[
@@ -1095,6 +1302,7 @@ export default function DeliveredOrderDetails() {
           {
             backgroundColor: isDark ? theme.card : theme.primary,
             borderBottomColor: theme.border,
+            paddingTop: insets.top + 8,
           },
         ]}
       >
@@ -1119,7 +1327,12 @@ export default function DeliveredOrderDetails() {
         </View>
       </View>
 
-      {/* STATUS */}
+      <ScrollView
+        style={{ flex: 1, backgroundColor: theme.background }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* STATUS */}
       <View style={styles.statusWrap}>
         <Text style={[styles.orderId, { color: theme.text }]}>
           {order.order_id}
@@ -1404,6 +1617,7 @@ export default function DeliveredOrderDetails() {
           </TouchableOpacity>
         </View>
       </View>
+    </ScrollView>
 
       {/* Modals */}
       <ImageGalleryModal
@@ -1418,7 +1632,7 @@ export default function DeliveredOrderDetails() {
         onCancel={() => setShowCamera(false)}
         onImageCaptured={onImageCaptured}
         skipCapture={skipCapture}
-        allowSkip={actionMode !== "cash"}
+        allowSkip={actionMode !== "cash" && actionMode !== "business_qr"}
       />
 
       <Modal
@@ -1428,7 +1642,12 @@ export default function DeliveredOrderDetails() {
         onRequestClose={() => setPaymentOptionVisible(false)}
       >
         <View style={styles.paymentOptionBackdrop}>
-          <View style={styles.paymentOptionSheet}>
+          <View
+            style={[
+              styles.paymentOptionSheet,
+              { paddingBottom: Math.max(insets.bottom + 16, 28) },
+            ]}
+          >
             <Text style={styles.paymentOptionTitle}>Collect Payment</Text>
             <Text style={styles.paymentOptionSubtitle}>
               Choose how you want to collect payment for this order.
@@ -1452,13 +1671,14 @@ export default function DeliveredOrderDetails() {
                 { backgroundColor: theme.primary },
               ]}
               activeOpacity={0.85}
-              onPress={generateQrPayment}
-              disabled={qrLoading}
+              onPress={() => {
+                setPaymentOptionVisible(false);
+                setQrSubOptionVisible(true);
+              }}
+              disabled={qrLoading || businessQrLoading}
             >
               <Ionicons name="qr-code-outline" size={20} color="#fff" />
-              <Text style={styles.paymentOptionButtonText}>
-                {qrLoading ? "Generating QR..." : "Generate QR"}
-              </Text>
+              <Text style={styles.paymentOptionButtonText}>QR</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1468,6 +1688,112 @@ export default function DeliveredOrderDetails() {
             >
               <Text style={styles.paymentOptionCancelText}>Cancel</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* QR SUB-OPTIONS MODAL */}
+      <Modal
+        visible={qrSubOptionVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setQrSubOptionVisible(false)}
+      >
+        <View style={styles.paymentOptionBackdrop}>
+          <View
+            style={[
+              styles.paymentOptionSheet,
+              { paddingBottom: Math.max(insets.bottom + 16, 28) },
+            ]}
+          >
+            <Text style={styles.paymentOptionTitle}>QR Payment</Text>
+            <Text style={styles.paymentOptionSubtitle}>
+              Choose whether to generate a dynamic QR or show the default Business QR.
+            </Text>
+
+            <TouchableOpacity
+              style={[
+                styles.paymentOptionButton,
+                { backgroundColor: theme.primary },
+              ]}
+              activeOpacity={0.85}
+              onPress={generateQrPayment}
+              disabled={qrLoading || businessQrLoading}
+            >
+              <Ionicons name="qr-code-outline" size={20} color="#fff" />
+              <Text style={styles.paymentOptionButtonText}>
+                {qrLoading ? "Generating QR..." : "Generate QR"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.paymentOptionButton,
+                { backgroundColor: "#0F172A" },
+              ]}
+              activeOpacity={0.85}
+              onPress={showBusinessQrPayment}
+              disabled={qrLoading || businessQrLoading}
+            >
+              <Ionicons name="business-outline" size={20} color="#fff" />
+              <Text style={styles.paymentOptionButtonText}>
+                {businessQrLoading ? "Loading Business QR..." : "Show Business QR"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.paymentOptionCancel}
+              activeOpacity={0.85}
+              onPress={() => setQrSubOptionVisible(false)}
+            >
+              <Text style={styles.paymentOptionCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* BUSINESS QR MODAL */}
+      <Modal
+        visible={businessQrVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setBusinessQrVisible(false)}
+      >
+        <View style={styles.qrBackdrop}>
+          <View style={styles.qrSheet}>
+            <Text style={styles.qrTitle}>
+              {businessQr?.name || "Business QR"}
+            </Text>
+            <Text style={styles.qrSubtitle}>
+              Ask the customer to scan this Business QR for {fmtINR(paid)}.
+            </Text>
+
+            {businessQr?.imageUrl ? (
+              <Image
+                source={{ uri: businessQr.imageUrl }}
+                style={styles.qrImage}
+                resizeMode="contain"
+              />
+            ) : null}
+
+            <View style={styles.businessQrActionsRow}>
+              <TouchableOpacity
+                style={styles.businessQrCloseBtn}
+                activeOpacity={0.85}
+                onPress={() => setBusinessQrVisible(false)}
+              >
+                <Text style={styles.businessQrCloseBtnText}>Close</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.businessQrDoneBtn}
+                activeOpacity={0.85}
+                onPress={onBusinessQrDonePress}
+              >
+                <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
+                <Text style={styles.qrCloseButtonText}>Done</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -1562,19 +1888,31 @@ export default function DeliveredOrderDetails() {
         title={
           actionMode === "cash"
             ? "Collect Cash & Deliver?"
-            : "Mark as Delivered?"
+            : actionMode === "business_qr"
+              ? "Confirm Business QR & Deliver?"
+              : "Mark as Delivered?"
         }
         message={
           actionMode === "cash"
             ? `Confirm cash collection of ${fmtINR(paid)} and mark this order as delivered?`
-            : "Are you sure you want to mark this delivery as delivered?"
+            : actionMode === "business_qr"
+              ? `Confirm Business QR payment of ${fmtINR(paid)} with payment proof and mark this order as delivered?`
+              : "Are you sure you want to mark this delivery as delivered?"
         }
         confirmText={
-          actionMode === "cash" ? "Collect & Deliver" : "Yes, Delivered"
+          actionMode === "cash"
+            ? "Collect & Deliver"
+            : actionMode === "business_qr"
+              ? "Confirm & Deliver"
+              : "Yes, Delivered"
         }
         cancelText="Cancel"
         onConfirm={
-          actionMode === "cash" ? confirmCashCollection : confirmPaidDelivery
+          actionMode === "cash"
+            ? confirmCashCollection
+            : actionMode === "business_qr"
+              ? confirmBusinessQrCollection
+              : confirmPaidDelivery
         }
         onCancel={() => setShowConfirm(false)}
       />
@@ -1677,7 +2015,7 @@ export default function DeliveredOrderDetails() {
         onClose={() => setCallTarget(null)}
         target={callTarget}
       />
-    </ScrollView>
+    </View>
   );
 }
 
@@ -2263,9 +2601,43 @@ const styles = StyleSheet.create({
 
   qrCloseButtonText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "900",
   },
+
+  businessQrActionsRow: {
+    flexDirection: "row",
+    width: "100%",
+    gap: 12,
+    marginTop: 8,
+  },
+
+  businessQrCloseBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#E2E8F0",
+  },
+
+  businessQrCloseBtnText: {
+    color: "#0F172A",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+
+  businessQrDoneBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#16A34A",
+  },
+
   qrCloseButtonDisabled: {
     opacity: 0.7,
   },

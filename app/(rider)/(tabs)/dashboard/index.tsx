@@ -41,6 +41,83 @@ import { useNotification } from "@/context/NotificationContext";
 
 const { height } = Dimensions.get("window");
 
+type TimeLabels = {
+  morning: string;
+  afternoon: string;
+  evening: string;
+  night: string;
+};
+
+const getTimeIndicator = (date: Date, labels: TimeLabels) => {
+  const hour = date.getHours();
+
+  if (hour >= 5 && hour < 12) {
+    return {
+      label: labels.morning,
+      icon: "sunny-outline",
+      color: "#F59E0B",
+    };
+  } else if (hour >= 12 && hour < 17) {
+    return {
+      label: labels.afternoon,
+      icon: "sunny",
+      color: "#F97316",
+    };
+  } else if (hour >= 17 && hour < 20) {
+    return {
+      label: labels.evening,
+      icon: "partly-sunny-outline",
+      color: "#E11D48",
+    };
+  }
+
+  return {
+    label: labels.night,
+    icon: "moon-outline",
+    color: "#6366F1",
+  };
+};
+
+const LiveClockRow = React.memo(
+  ({ textColor, labels }: { textColor: string; labels: TimeLabels }) => {
+    const [currentTime, setCurrentTime] = useState<Date>(() => new Date());
+
+    useEffect(() => {
+      const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+      return () => clearInterval(timer);
+    }, []);
+
+    const timeInfo = getTimeIndicator(currentTime, labels);
+
+    return (
+      <View style={styles.clockRow}>
+        <Ionicons
+          name={timeInfo.icon as any}
+          size={16}
+          color={timeInfo.color}
+        />
+
+        <Text style={[styles.clockText, { color: textColor }]}>
+          {moment(currentTime).format("hh:mm:ss A")}
+        </Text>
+
+        <View
+          style={[
+            styles.timeTag,
+            {
+              backgroundColor: `${timeInfo.color}15`,
+            },
+          ]}
+        >
+          <Text style={[styles.timeTagText, { color: timeInfo.color }]}>
+            {timeInfo.label}
+          </Text>
+        </View>
+      </View>
+    );
+  },
+);
+
 export default function Dashboard() {
   const { theme, isDark } = useTheme();
   const { user } = useAuth();
@@ -56,8 +133,7 @@ export default function Dashboard() {
   } = useLocation();
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [currentTime, setCurrentTime] = useState<Date>(new Date());
-  
+
   const { showAlert, AlertComponent } = useInAppAlert();
 
   const [showTrackingGuide, setShowTrackingGuide] = useState<boolean>(false);
@@ -77,11 +153,6 @@ export default function Dashboard() {
   const [isEndingTrip, setIsEndingTrip] = useState<boolean>(false);
   const [isCompressing, setIsCompressing] = useState<boolean>(false);
 
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Fetch active trip
   const fetchTripData = useCallback(async () => {
     if (user?._id) {
@@ -93,8 +164,6 @@ export default function Dashboard() {
     fetchTripData();
   }, [fetchTripData]);
 
- 
- console.log(isTripStartedCheck, "%%%%%%%%%%#@$%!@#%!@%")
   // Restore open odometer trip
   const restoreOpenTrip = useCallback(async () => {
     try {
@@ -490,38 +559,6 @@ export default function Dashboard() {
   };
 
   // Time indicator
-  const getTimeIndicator = (date: Date) => {
-    const hour = date.getHours();
-
-    if (hour >= 5 && hour < 12) {
-      return {
-        label: t.dashboard.morning,
-        icon: "sunny-outline",
-        color: "#F59E0B",
-      };
-    } else if (hour >= 12 && hour < 17) {
-      return {
-        label: t.dashboard.afternoon,
-        icon: "sunny",
-        color: "#F97316",
-      };
-    } else if (hour >= 17 && hour < 20) {
-      return {
-        label: t.dashboard.evening,
-        icon: "partly-sunny-outline",
-        color: "#E11D48",
-      };
-    }
-
-    return {
-      label: t.dashboard.night,
-      icon: "moon-outline",
-      color: "#6366F1",
-    };
-  };
-
-  const timeInfo = getTimeIndicator(currentTime);
-
   const isStopCompleted = (s: VRPStop) => {
     if (!s) return false;
     if (s.completed === true) return true;
@@ -1138,40 +1175,7 @@ export default function Dashboard() {
               {user?.name || t.dashboard.rider}
             </Text>
 
-            <View style={styles.clockRow}>
-              <Ionicons
-                name={timeInfo.icon as any}
-                size={16}
-                color={timeInfo.color}
-              />
-
-              <Text
-                style={[
-                  styles.clockText,
-                  { color: theme.text },
-                ]}
-              >
-                {moment(currentTime).format("hh:mm:ss A")}
-              </Text>
-
-              <View
-                style={[
-                  styles.timeTag,
-                  {
-                    backgroundColor: `${timeInfo.color}15`,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.timeTagText,
-                    { color: timeInfo.color },
-                  ]}
-                >
-                  {timeInfo.label}
-                </Text>
-              </View>
-            </View>
+            <LiveClockRow textColor={theme.text} labels={t.dashboard} />
 
             <Text
               style={[

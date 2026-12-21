@@ -37,10 +37,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../../../context/ThemeContext";
 import { getPickupSlotAndDelayInfo } from "@/utils/slotDelayHelper";
-import { API_V1_BASE_URL } from "@/constants/apiConfig";
+import { API_V1_BASE_URL, WATI_BASE_URL, WATI_TOKEN } from "@/constants/apiConfig";
 import { useTranslation } from "@/hooks/useTranslation";
 
 const API_URL = API_V1_BASE_URL;
+const wattiUri = WATI_BASE_URL;
+const watiToken = WATI_TOKEN;
 const PAGE_LIMIT = 100;
 
 const SERVICE_OPTIONS = [
@@ -59,6 +61,9 @@ type PickupData = {
   plantName?: string;
   status?: string;
   completed?: boolean;
+  platform_type?: string;
+  appCustomerId?: string;
+  totalAmount?: number;
   pickupLocation?: {
     latitude?: number;
     longitude?: number;
@@ -154,6 +159,13 @@ export default function PickupWorkflowScreen({
   const [pickup, setPickup] = useState<PickupData | null>(null);
   const [pickupLoading, setPickupLoading] = useState(true);
 
+  const displayAddress =
+    pickup?.Address ||
+    (pickup as any)?.address ||
+    (pickup as any)?.deliveryAddress ||
+    matchedStop?.address ||
+    "";
+
   const isPickupCompleted =
     matchedStop?.status === "complete" ||
     matchedStop?.status === "completed" ||
@@ -183,7 +195,6 @@ export default function PickupWorkflowScreen({
 
   const [selectedCatalogItemOverride, setSelectedCatalogItemOverride] =
     useState<CatalogItem | null>(null);
-
   const [draftPhotos, setDraftPhotos] = useState<string[]>([]);
   const [capturedItems, setCapturedItems] = useState<CapturedItem[]>([]);
   const [cameraModalVisible, setCameraModalVisible] = useState(false);
@@ -226,6 +237,8 @@ export default function PickupWorkflowScreen({
   const [rescheduleSubmitting, setRescheduleSubmitting] = useState(false);
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [pickupSubmitted, setPickupSubmitted] = useState(false);
+  const submitLockRef = useRef(false);
   const [scopeCounter, setScopeCounter] = useState(0);
 
   const { user } = useAuth();
@@ -340,6 +353,7 @@ export default function PickupWorkflowScreen({
     setPickupLoading(true);
 
     try {
+      console.log("Fetching pickup data for orderId:", orderId);
       const res = await fetch(`${API_URL}/pickupbyId/${orderId}`, {
         method: "GET",
         headers: {
@@ -581,6 +595,92 @@ export default function PickupWorkflowScreen({
     const message = encodeURIComponent(pw.whatsAppMessage);
 
     Linking.openURL(`https://wa.me/${pickup.Contact}?text=${message}`);
+  };
+
+  const isWatiPickup = (pickupObj?: PickupData | null) => {
+    if (!pickupObj) return false;
+    const platform = String((pickupObj as any)?.platform_type ?? "")
+      .toLowerCase()
+      .trim();
+    if (platform) {
+      return platform === "wati";
+    }
+    return !(pickupObj as any)?.appCustomerId;
+  };
+
+  const normalizePhoneForWhatsApp = (raw: any) => {
+    if (!raw) return null;
+    let digits = String(raw).replace(/\D/g, "");
+    if (digits.length === 10) digits = "91" + digits;
+    if (digits.length < 11) return null;
+    return digits;
+  };
+
+  const sendWhatsAppTemplateCollection = async (
+    orderIdParam?: string,
+    uploadResponse?: any,
+  ) => {
+    try {
+      if (!isWatiPickup(pickup)) {
+        console.log("Skipping Wati template - pickup is not from wati:", pickup?.platform_type);
+        return false;
+      }
+
+      const targetOrderId = orderIdParam || orderId;
+      const phone = normalizePhoneForWhatsApp(
+        pickup?.Contact || (pickup as any)?.contactNo || (pickup as any)?.phone,
+      );
+
+      console.log(
+        "Sending Wati template for collection order:",
+        targetOrderId,
+        "to phone:",
+        phone,
+      );
+
+      if (!phone) return false;
+
+      const res = await fetch(`${API_URL}/pickupbyId/${targetOrderId}`);
+      const pickupByIdTotal = (await res.json().catch(() => null))?.data?.totalAmount;
+      const resolvedTotal =
+        pickupByIdTotal ??
+        uploadResponse?.data?.totalAmount ??
+        pickup?.totalAmount ??
+        totalAmount ??
+        0;
+
+      console.log("this is the resolved total amount", resolvedTotal);
+
+      const templatePayload = {
+        template_name: "sudhanshu_collection_under_2k",
+        broadcast_name: `sudhanshu_collection_under_2k_${targetOrderId}_${Date.now()}`,
+        parameters: [
+          {
+            name: "name",
+            value:
+              pickup?.Name || (pickup as any)?.customerName || "Customer",
+          },
+          { name: "total_bill", value: String(resolvedTotal) },
+        ],
+      };
+
+      const sendRes = await fetch(
+        `${wattiUri}/sendTemplateMessage?whatsappNumber=${phone}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${watiToken}`,
+          },
+          body: JSON.stringify(templatePayload),
+        },
+      );
+
+      return sendRes.ok;
+    } catch (error) {
+      console.log("Error sending collection template:", error);
+      return false;
+    }
   };
 
   const openReschedulePicker = () => {
@@ -1254,6 +1354,10 @@ export default function PickupWorkflowScreen({
 
 
   const submitPickup = async () => {
+    if (submitLockRef.current || submitting || isPickupCompleted || pickupSubmitted) {
+      return;
+    }
+
     if (!capturedItems.length) {
       showAlert({
         title: pw.alerts.noItems,
@@ -1322,6 +1426,7 @@ export default function PickupWorkflowScreen({
 
 
   const completeTask = async () => {
+    let completedSuccessfully = false;
     setSubmitting(true);
   
     const form = new FormData();
@@ -1366,7 +1471,7 @@ export default function PickupWorkflowScreen({
             );
           }
         } catch (error) {
-          console.error("Failed to attach image", error);
+          console.error("Failed to attach voice", error);
         }
       }
     }
@@ -1414,6 +1519,13 @@ export default function PickupWorkflowScreen({
           json?.message || `${pw.alerts.uploadFailed} (${res.status})`,
         );
       }
+
+      completedSuccessfully = true;
+      setPickupSubmitted(true);
+
+      if (isWatiPickup(pickup)) {
+        await sendWhatsAppTemplateCollection(orderId, json);
+      }
   
       showAlert({
         title: pw.alerts.success,
@@ -1438,12 +1550,19 @@ export default function PickupWorkflowScreen({
         variant: "error",
       });
     } finally {
+      if (!completedSuccessfully) {
+        submitLockRef.current = false;
+      }
       setSubmitting(false);
     }
   };
 
   if (pickupLoading) {
-    return <UniversalLoader fullscreen />;
+    return (
+      <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: theme.background }}>
+        <UniversalLoader fullscreen />
+      </View>
+    );
   }
 
   return (
@@ -1593,7 +1712,7 @@ export default function PickupWorkflowScreen({
                     borderRadius: 12,
                     padding: 12,
                     marginTop: 8,
-                    marginBottom: 12,
+                    marginBottom: 8,
                     gap: 6,
                   }}
                 >
@@ -1710,6 +1829,33 @@ export default function PickupWorkflowScreen({
                 </View>
               );
             })()}
+
+            {displayAddress ? (
+              <View
+                style={[
+                  styles.addressCardBox,
+                  {
+                    backgroundColor: isDark ? "#1E293B" : "#F8FAFC",
+                    borderColor: theme.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="location"
+                  size={16}
+                  color={theme.primary}
+                  style={{ marginTop: 2 }}
+                />
+                <Text
+                  style={[
+                    styles.orderAddress,
+                    { color: theme.text, flex: 1 },
+                  ]}
+                >
+                  {displayAddress}
+                </Text>
+              </View>
+            ) : null}
 
             <View style={styles.actionGrid}>
               <View style={styles.actionRowPrimary}>
@@ -2322,7 +2468,8 @@ export default function PickupWorkflowScreen({
                     // Measure both views in window coordinates. This avoids
                     // relying on ScrollView's internal getInnerViewRef API.
                     searchInput.measureInWindow((_searchX, searchY) => {
-                      pickupScroll.measureInWindow((_scrollX, scrollY) => {
+                      (pickupScroll as any).measureInWindow(
+                        (_scrollX: number, scrollY: number) => {
                         const searchYInsideViewport = searchY - scrollY;
                         const targetY =
                           pickupScrollOffsetRef.current +
@@ -3468,7 +3615,7 @@ const styles = StyleSheet.create({
   header: {
     paddingTop: Platform.OS === "ios" ? 52 : 24,
     paddingHorizontal: 16,
-    paddingBottom: 0,
+    paddingBottom: 12,
     flexDirection: "row",
     alignItems: "center",
     borderBottomWidth: 1,
@@ -3503,7 +3650,16 @@ const styles = StyleSheet.create({
   orderAddress: {
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 6,
+    fontWeight: "500",
+  },
+  addressCardBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 4,
   },
   actionGrid: {
     marginTop: 14,

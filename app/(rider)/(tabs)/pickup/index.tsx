@@ -273,7 +273,6 @@ export default function Pickup() {
 
                   <Text
                     style={[styles.address, { color: theme.subText }]}
-                    numberOfLines={2}
                   >
                     {item.Address || t.pickup.addressNotAvailable}
                   </Text>

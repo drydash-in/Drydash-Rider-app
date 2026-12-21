@@ -161,6 +161,7 @@ export default function TasksScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background }]}
+      contentContainerStyle={{ paddingBottom: 32 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -429,7 +430,7 @@ export default function TasksScreen() {
                         e.stopPropagation();
                         openMapsNavigation(stop.lat, stop.lng, stop.address, stop.name);
                       }}
-                      style={{ paddingHorizontal: 4 }}
+                      style={{ paddingHorizontal: 4, alignSelf: "center" }}
                     >
                       <Ionicons name="navigate-circle" size={20} color={theme.primary} />
                     </TouchableOpacity>
@@ -737,7 +738,7 @@ const styles = StyleSheet.create({
 
   addressBoxSmall: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
@@ -747,6 +748,7 @@ const styles = StyleSheet.create({
 
   addressTextSmall: {
     fontSize: 12,
+    lineHeight: 17,
     flex: 1,
   },
 

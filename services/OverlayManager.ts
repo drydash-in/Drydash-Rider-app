@@ -93,7 +93,7 @@ export function isCameraActive(): boolean {
 }
 
 /**
- * Suppress PiP and floating overlay during internal screen transitions (e.g. Start Workflow).
+ * Suppress PiP and floating overlay during internal screen transitions (e.g. Complete Task).
  */
 export async function setMiniWindowSuppressed(suppressed: boolean): Promise<void> {
   _isSuppressed = suppressed;
