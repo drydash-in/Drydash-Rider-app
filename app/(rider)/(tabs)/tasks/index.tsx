@@ -7,7 +7,7 @@ import { RiderCallTarget } from "@/services/api/callService";
 import { openMapsNavigation } from "@/utils/navigationHelper";
 import { setMiniWindowSuppressed } from "@/services/OverlayManager";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useInAppAlert } from "@/hooks/useInAppAlert";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -31,7 +31,7 @@ export default function TasksScreen() {
   const { theme, isDark } = useTheme();
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { activeTrip, refreshActiveTrip , isTripStartedCheck } = useRiderData();
+  const { activeTrip, refreshActiveTrip, isTripStartedCheck, checkIsTripStartedToday } = useRiderData();
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [showAllRemaining, setShowAllRemaining] = useState<boolean>(false);
@@ -43,9 +43,11 @@ export default function TasksScreen() {
     }
   }, [user?._id, user?.email, refreshActiveTrip]);
 
-  useEffect(() => {
-    fetchTrip();
-  }, [fetchTrip]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchTrip();
+    }, [fetchTrip])
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -95,9 +97,13 @@ export default function TasksScreen() {
 
   console.log("Trip Task Breakdown -> Total:", taskStops.length, "Current:", currentTask?.name, "Remaining:", remainingStops.length, "Completed:", completedStops.length);
 
-  const handleStartTask = (stop: VRPStop) => {
+  const handleStartTask = async (stop: VRPStop) => {
     if (stop.type === "depot") return;
-    if(!isTripStartedCheck){
+    let tripStarted = isTripStartedCheck;
+    if (!tripStarted && user?._id) {
+      tripStarted = await checkIsTripStartedToday(user._id);
+    }
+    if (!tripStarted) {
       showAlert({
         title: t.dashboard.noTripStarted,
         message: t.dashboard.startTripBeforeWorkflow,
@@ -109,7 +115,7 @@ export default function TasksScreen() {
           },
         ],
       });
-      return ;
+      return;
     }
 
     setMiniWindowSuppressed(true);

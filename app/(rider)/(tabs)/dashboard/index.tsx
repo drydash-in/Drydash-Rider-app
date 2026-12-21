@@ -14,7 +14,7 @@ import {
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import moment from "moment";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
@@ -111,6 +111,7 @@ export default function Dashboard() {
       if (json.hasActiveTrip && json.trip) {
         setTripId(json.trip._id);
         setStartKm(String(json.trip.startKm));
+        setTripStartedCheck(true);
 
         if (json.trip.startImage) {
           setStartImage({
@@ -124,21 +125,19 @@ export default function Dashboard() {
         setTripId(null);
         setStartKm("");
         setStartImage(null);
+        setTripStartedCheck(false);
       }
     } catch (err) {
       console.warn("Error restoring open trip:", err);
     }
-  }, [user?._id]);
+  }, [user?._id, setTripStartedCheck]);
 
-  useEffect(() => {
-    console.log("#EWQFARFASF , EFEECT CALLED##$#$@$" )
-    restoreOpenTrip();
-  }, []);
-  
-  useEffect( () => {
-    console.log("i am in another focus effect")
-    checkIsTripStartedToday();
-  },[])
+  useFocusEffect(
+    useCallback(() => {
+      fetchTripData();
+      restoreOpenTrip();
+    }, [fetchTripData, restoreOpenTrip])
+  );
   
   
 
@@ -283,7 +282,8 @@ export default function Dashboard() {
 
   // Start odometer trip
   const handleStartTrip = async () => {
-    if (!startKm || !startImage || !user?._id) {
+    const parsedStartKm = Number(startKm);
+    if (!startKm || Number.isNaN(parsedStartKm) || parsedStartKm < 0 || !startImage || !user?._id) {
       showAlert({
         title: t.dashboard.missingInformation,
         message: t.dashboard.enterStartKmAndPhoto,
@@ -326,6 +326,8 @@ export default function Dashboard() {
           await toggleTracking();
         }
 
+        await fetchTripData();
+
         notify({
           title: t.dashboard.tripStarted,
           message: t.dashboard.tripStartedMessage,
@@ -358,7 +360,8 @@ export default function Dashboard() {
 
   // End odometer trip
   const handleEndTrip = async () => {
-    if (!endKm || !endImage || !tripId) {
+    const parsedEndKm = Number(endKm);
+    if (!endKm || Number.isNaN(parsedEndKm) || parsedEndKm < 0 || !endImage || !tripId) {
       showAlert({
         title: t.dashboard.missingInformation,
         message: t.dashboard.enterEndKmAndPhoto,
@@ -417,6 +420,8 @@ export default function Dashboard() {
         setStartImage(null);
         setEndImage(null);
         setShowTripModal(false);
+        setTripStartedCheck(false);
+        await fetchTripData();
       } else {
         showAlert({
           title: t.dashboard.error,
@@ -438,14 +443,17 @@ export default function Dashboard() {
       });
     } finally {
       setIsEndingTrip(false);
-      setTripStartedCheck(false);
     }
   };
 
   // Navigate to pickup or delivery workflow
-  const handleStartWorkflow = (stop: VRPStop) => {
+  const handleStartWorkflow = async (stop: VRPStop) => {
     if (stop.type === "depot") return;
-    if(!isTripStartedCheck){
+    let tripStarted = isTripStartedCheck;
+    if (!tripStarted && user?._id) {
+      tripStarted = await checkIsTripStartedToday(user._id);
+    }
+    if (!tripStarted) {
       showAlert({
         title: t.dashboard.noTripStarted,
         message: t.dashboard.startTripBeforeWorkflow,
@@ -457,7 +465,7 @@ export default function Dashboard() {
           },
         ],
       });
-      return ;
+      return;
     }
 
     setMiniWindowSuppressed(true);
