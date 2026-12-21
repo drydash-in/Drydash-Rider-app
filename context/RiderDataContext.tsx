@@ -122,7 +122,7 @@ export const RiderDataProvider = ({
         }
         setTripStartedCheck(res.hasActiveTrip);
 
-    console.log("$%%$%$% Data ")
+    console.log("$%%$%$% Data")
       const json = await res.json();
       return Boolean(json.hasActiveTrip && json.trip);
     } catch (e) {
