@@ -1468,13 +1468,13 @@ export default function DeliveredOrderDetails() {
             <Text style={styles.actionBtnText}>Call</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          {/* <TouchableOpacity
             style={[styles.actionBtn, { backgroundColor: "#10B981" }]}
             onPress={handleWhatsApp}
           >
             <Ionicons name="logo-whatsapp" size={18} color="#fff" />
             <Text style={styles.actionBtnText}>WhatsApp</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
           <TouchableOpacity
             style={[styles.actionBtn, { backgroundColor: "#2563EB" }]}

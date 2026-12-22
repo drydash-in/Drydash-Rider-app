@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,7 +13,6 @@ import {
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import moment from "moment";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/useAuth";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -25,7 +23,6 @@ import {
   formatCallerIdDisplay,
   getCallStatusApi,
   getMsg91CallConfigApi,
-  getTaskCallHistoryApi,
   Msg91CallConfig,
   normalizeTenDigitPhone,
   RiderCallLog,
@@ -63,16 +60,14 @@ export default function Msg91CallModal({
   const { t } = useTranslation();
   const c = t.msg91Call;
 
+  const [confirmed, setConfirmed] = useState(false);
   const [riderPhone, setRiderPhone] = useState("");
   const [editingPhone, setEditingPhone] = useState(false);
   const [callConfig, setCallConfig] = useState<Msg91CallConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [activeCall, setActiveCall] = useState<RiderCallLog | null>(null);
-  const [history, setHistory] = useState<RiderCallLog[]>([]);
   const [errorMsg, setErrorMsg] = useState("");
-
-  const hasAutoTriggeredRef = useRef(false);
 
   const getStatusMeta = useCallback(
     (status: CallStatus) => {
@@ -126,10 +121,6 @@ export default function Msg91CallModal({
 
         if (res?.call) {
           setActiveCall(res.call);
-          setHistory((prev) => [
-            res.call!,
-            ...prev.filter((item) => item.callId !== res.call!.callId),
-          ]);
         }
         if (!res?.success) {
           setErrorMsg(res?.message || c.couldNotStartError);
@@ -147,41 +138,40 @@ export default function Msg91CallModal({
     [target, riderPhone, user?._id, user?.email, user?.name, user?.phone, c]
   );
 
-  // Hydrate config, saved phone, and call history when modal opens
+  // Reset state whenever modal opens/closes
   useEffect(() => {
-    if (!visible || !target) {
-      hasAutoTriggeredRef.current = false;
-      return;
+    if (!visible) {
+      setConfirmed(false);
+      setErrorMsg("");
+      setActiveCall(null);
+      setEditingPhone(false);
+      setSubmitting(false);
+      setConfigLoading(false);
     }
+  }, [visible]);
+
+  // Once rider confirms, load config + initiate MSG91 call
+  useEffect(() => {
+    if (!visible || !confirmed || !target) return;
 
     let cancelled = false;
     setErrorMsg("");
     setActiveCall(null);
     setEditingPhone(false);
 
-    const init = async () => {
+    const startCallFlow = async () => {
       setConfigLoading(true);
       try {
-        const savedPhone = await AsyncStorage.getItem(RIDER_CALL_PHONE_KEY);
-        const initialPhone = normalizeTenDigitPhone(savedPhone || user?.phone);
-        if (!cancelled) {
-          setRiderPhone(initialPhone);
-        }
-
-        const [cfgRes, histRes] = await Promise.all([
+        const [savedPhone, cfgRes] = await Promise.all([
+          AsyncStorage.getItem(RIDER_CALL_PHONE_KEY),
           getMsg91CallConfigApi().catch(() => null),
-          getTaskCallHistoryApi({
-            pickupId: target.pickupId || null,
-            orderId: target.orderId || null,
-            orderCode: target.orderCode || null,
-            customerPhone: target.customerPhone || null,
-            limit: 4,
-          }).catch(() => null),
         ]);
 
         if (cancelled) return;
+
+        const initialPhone = normalizeTenDigitPhone(savedPhone || user?.phone);
+        setRiderPhone(initialPhone);
         if (cfgRes) setCallConfig(cfgRes);
-        if (histRes?.calls) setHistory(histRes.calls);
 
         if (cfgRes && !cfgRes.configured) {
           const details =
@@ -190,14 +180,9 @@ export default function Msg91CallModal({
           return;
         }
 
-        if (
-          !hasAutoTriggeredRef.current &&
-          initialPhone &&
-          initialPhone.length === 10
-        ) {
-          hasAutoTriggeredRef.current = true;
+        if (initialPhone && initialPhone.length === 10) {
           await triggerMsg91Call(initialPhone);
-        } else if (!initialPhone || initialPhone.length !== 10) {
+        } else {
           setEditingPhone(true);
         }
       } finally {
@@ -205,16 +190,16 @@ export default function Msg91CallModal({
       }
     };
 
-    init();
+    startCallFlow();
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, target?.pickupId, target?.orderId, target?.customerPhone]);
+  }, [visible, confirmed]);
 
   // Listen to Socket.IO real-time call status updates
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !confirmed) return;
 
     const handleStatusUpdate = (payload: any) => {
       if (!payload?.callId) return;
@@ -226,17 +211,6 @@ export default function Msg91CallModal({
           msg91: { ...(prev.msg91 || {}), ...(payload.msg91 || {}) },
         };
       });
-      setHistory((prev) =>
-        prev.map((item) =>
-          item.callId === payload.callId
-            ? {
-                ...item,
-                status: payload.status || item.status,
-                msg91: { ...(item.msg91 || {}), ...(payload.msg91 || {}) },
-              }
-            : item
-        )
-      );
     };
 
     socket.on("riderCallStatusUpdated", handleStatusUpdate);
@@ -246,11 +220,11 @@ export default function Msg91CallModal({
       socket.off("riderCallStatusUpdated", handleStatusUpdate);
       socket.off("adminCallStatusUpdated", handleStatusUpdate);
     };
-  }, [visible]);
+  }, [visible, confirmed]);
 
   // Poll active call status until terminal state
   useEffect(() => {
-    if (!visible || !activeCall?.callId) return;
+    if (!visible || !confirmed || !activeCall?.callId) return;
     if (TERMINAL_CALL_STATUSES.includes(activeCall.status)) return;
 
     const timer = setInterval(async () => {
@@ -258,12 +232,6 @@ export default function Msg91CallModal({
         const res = await getCallStatusApi(activeCall.callId);
         if (res?.call) {
           setActiveCall(res.call);
-          if (TERMINAL_CALL_STATUSES.includes(res.call.status)) {
-            setHistory((prev) => [
-              res.call,
-              ...prev.filter((item) => item.callId !== res.call.callId),
-            ]);
-          }
         }
       } catch {
         // ignore transient poll error
@@ -271,7 +239,7 @@ export default function Msg91CallModal({
     }, 3000);
 
     return () => clearInterval(timer);
-  }, [visible, activeCall?.callId, activeCall?.status]);
+  }, [visible, confirmed, activeCall?.callId, activeCall?.status]);
 
   if (!visible || !target) return null;
 
@@ -306,6 +274,81 @@ export default function Msg91CallModal({
     Linking.openURL(`tel:${raw}`);
   };
 
+  // Step 1: Confirmation Modal before connecting call
+  if (!confirmed) {
+    return (
+      <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={onClose}
+      >
+        <Pressable style={styles.confirmOverlay} onPress={onClose}>
+          <Pressable
+            style={[
+              styles.confirmCard,
+              { backgroundColor: theme.card, borderColor: theme.border },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.confirmHeader}>
+              <View
+                style={[
+                  styles.confirmIcon,
+                  { backgroundColor: theme.primarySoft },
+                ]}
+              >
+                <Ionicons name="call" size={20} color={theme.primary} />
+              </View>
+              <Text style={[styles.confirmTitle, { color: theme.text }]}>
+                {c.confirmPromptTitle}
+              </Text>
+            </View>
+
+            <Text style={[styles.confirmMessage, { color: theme.subText }]}>
+              {c.confirmPromptMessage.replace(
+                "{customer}",
+                target.customerName || c.customerFallback
+              )}
+            </Text>
+
+            <View style={styles.confirmActions}>
+              <TouchableOpacity
+                style={[
+                  styles.confirmCancelBtn,
+                  {
+                    borderColor: theme.border,
+                    backgroundColor: theme.background,
+                  },
+                ]}
+                onPress={onClose}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.confirmCancelText, { color: theme.text }]}>
+                  {c.cancel}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.confirmCallBtn,
+                  { backgroundColor: theme.primary },
+                ]}
+                onPress={() => setConfirmed(true)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="call-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.confirmCallText}>{c.callViaMsg91}</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  }
+
+  // Step 2: Compact MSG91 Masked Call Modal (only relevant data)
   return (
     <Modal
       visible={visible}
@@ -325,7 +368,7 @@ export default function Msg91CallModal({
           ]}
           onPress={(e) => e.stopPropagation()}
         >
-          {/* Header */}
+          {/* Compact Header */}
           <View
             style={[
               styles.header,
@@ -339,7 +382,7 @@ export default function Msg91CallModal({
               <View
                 style={[styles.headerIcon, { backgroundColor: theme.primary }]}
               >
-                <Ionicons name="call" size={18} color="#FFFFFF" />
+                <Ionicons name="call" size={16} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.headerTitle, { color: theme.text }]}>
@@ -361,11 +404,8 @@ export default function Msg91CallModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            contentContainerStyle={styles.body}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Customer & Virtual Caller ID Info */}
+          <View style={styles.body}>
+            {/* Relevant Call Info: Customer, MSG91 Number, Your Phone */}
             <View
               style={[
                 styles.infoCard,
@@ -397,73 +437,67 @@ export default function Msg91CallModal({
                   </Text>
                 </View>
               </View>
-            </View>
 
-            {/* Rider Phone Row */}
-            <View
-              style={[
-                styles.riderCard,
-                {
-                  backgroundColor: isDark ? "#1E293B" : "#FFFFFF",
-                  borderColor: theme.border,
-                },
-              ]}
-            >
-              <View style={styles.riderHeaderRow}>
-                <Text style={[styles.infoLabel, { color: theme.subText }]}>
-                  {c.yourReceivingPhoneLabel}
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: theme.border },
+                ]}
+              />
+
+              <View style={styles.riderInlineRow}>
+                <Text style={[styles.infoLabel, { color: theme.subText, marginBottom: 0 }]}>
+                  {c.yourReceivingPhoneLabel}:
                 </Text>
-                {!editingPhone && !submitting && (
-                  <TouchableOpacity onPress={() => setEditingPhone(true)}>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: "700",
-                        color: theme.primary,
-                      }}
-                    >
-                      {c.change}
+
+                {editingPhone ? (
+                  <View style={styles.phoneInputRow}>
+                    <Text style={[styles.prefixText, { color: theme.text }]}>
+                      +91
                     </Text>
-                  </TouchableOpacity>
+                    <TextInput
+                      value={riderPhone}
+                      onChangeText={(txt) =>
+                        setRiderPhone(txt.replace(/\D/g, "").slice(0, 10))
+                      }
+                      placeholder={c.phonePlaceholder}
+                      placeholderTextColor={theme.subText}
+                      keyboardType="phone-pad"
+                      maxLength={10}
+                      style={[
+                        styles.phoneInput,
+                        {
+                          color: theme.text,
+                          borderColor: theme.border,
+                          backgroundColor: theme.background,
+                        },
+                      ]}
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.riderInlineRight}>
+                    <Text style={[styles.riderPhoneText, { color: theme.text }]}>
+                      {riderPhone ? `+91 ${riderPhone}` : c.notSet}
+                    </Text>
+                    {!isCallInFlight && (
+                      <TouchableOpacity onPress={() => setEditingPhone(true)}>
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontWeight: "700",
+                            color: theme.primary,
+                          }}
+                        >
+                          {c.change}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 )}
               </View>
-
-              {editingPhone ? (
-                <View style={styles.phoneInputRow}>
-                  <Text style={[styles.prefixText, { color: theme.text }]}>
-                    +91
-                  </Text>
-                  <TextInput
-                    value={riderPhone}
-                    onChangeText={(txt) =>
-                      setRiderPhone(txt.replace(/\D/g, "").slice(0, 10))
-                    }
-                    placeholder={c.phonePlaceholder}
-                    placeholderTextColor={theme.subText}
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    style={[
-                      styles.phoneInput,
-                      {
-                        color: theme.text,
-                        borderColor: theme.border,
-                        backgroundColor: theme.background,
-                      },
-                    ]}
-                  />
-                </View>
-              ) : (
-                <Text style={[styles.riderPhoneText, { color: theme.text }]}>
-                  {riderPhone ? `+91 ${riderPhone}` : c.notSet}
-                </Text>
-              )}
-
-              <Text style={[styles.howText, { color: theme.subText }]}>
-                {c.howItWorks.replace("{callerId}", callerIdDisplay)}
-              </Text>
             </View>
 
-            {/* Live Call Status Box */}
+            {/* Live Call Status */}
             {(configLoading || submitting || activeCall) && (
               <View
                 style={[
@@ -502,6 +536,9 @@ export default function Msg91CallModal({
                         ]}
                       >
                         {statusMeta.label}
+                        {(activeCall?.msg91?.durationSec || 0) > 0
+                          ? ` • ${activeCall?.msg91?.durationSec}${c.durationUnit}`
+                          : ""}
                       </Text>
                     </View>
                   )}
@@ -513,20 +550,6 @@ export default function Msg91CallModal({
                       ? c.connectingHint
                       : activeCall?.msg91?.failureReason || statusMeta?.hint}
                   </Text>
-                )}
-
-                {activeCall && (
-                  <View style={styles.metaFooter}>
-                    <Text style={[styles.metaChip, { color: theme.subText }]}>
-                      {c.callIdLabel} {activeCall.callId}
-                    </Text>
-                    {(activeCall.msg91?.durationSec || 0) > 0 && (
-                      <Text style={[styles.metaChip, { color: theme.subText }]}>
-                        {c.durationLabel} {activeCall.msg91?.durationSec}
-                        {c.durationUnit}
-                      </Text>
-                    )}
-                  </View>
                 )}
               </View>
             )}
@@ -540,8 +563,8 @@ export default function Msg91CallModal({
             )}
 
             {/* Action Buttons */}
-            <View style={styles.actionsContainer}>
-              {(!isCallInFlight || editingPhone) && (
+            {(!isCallInFlight || editingPhone) && (
+              <View style={styles.actionsContainer}>
                 <TouchableOpacity
                   style={[
                     styles.primaryBtn,
@@ -558,88 +581,34 @@ export default function Msg91CallModal({
                     {activeCall ? c.callAgainViaMsg91 : c.callViaMsg91}
                   </Text>
                 </TouchableOpacity>
-              )}
 
-              {Boolean(errorMsg) && Boolean(target.customerPhone) && (
-                <TouchableOpacity
-                  style={[
-                    styles.secondaryBtn,
-                    {
-                      borderColor: theme.border,
-                      backgroundColor: theme.background,
-                    },
-                  ]}
-                  onPress={handleDirectFallback}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name="phone-portrait-outline"
-                    size={16}
-                    color={theme.text}
-                  />
-                  <Text
-                    style={[styles.secondaryBtnText, { color: theme.text }]}
+                {Boolean(errorMsg) && Boolean(target.customerPhone) && (
+                  <TouchableOpacity
+                    style={[
+                      styles.secondaryBtn,
+                      {
+                        borderColor: theme.border,
+                        backgroundColor: theme.background,
+                      },
+                    ]}
+                    onPress={handleDirectFallback}
+                    activeOpacity={0.8}
                   >
-                    {c.fallbackDirectCall}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* Recent Call History for this task */}
-            {history.length > 0 && (
-              <View style={styles.historyWrap}>
-                <Text style={[styles.historyTitle, { color: theme.subText }]}>
-                  {c.recentCallsTitle}
-                </Text>
-                {history.slice(0, 3).map((item) => {
-                  const meta = getStatusMeta(item.status);
-                  return (
-                    <View
-                      key={item.callId}
-                      style={[
-                        styles.historyRow,
-                        { borderColor: theme.border },
-                      ]}
+                    <Ionicons
+                      name="phone-portrait-outline"
+                      size={16}
+                      color={theme.text}
+                    />
+                    <Text
+                      style={[styles.secondaryBtnText, { color: theme.text }]}
                     >
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[styles.historyId, { color: theme.text }]}
-                        >
-                          {item.callId}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.historyTime,
-                            { color: theme.subText },
-                          ]}
-                        >
-                          {item.createdAt
-                            ? moment(item.createdAt).format("DD MMM, hh:mm A")
-                            : ""}
-                          {(item.msg91?.durationSec || 0) > 0
-                            ? ` • ${item.msg91?.durationSec}${c.durationUnit}`
-                            : ""}
-                        </Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.statusBadge,
-                          { backgroundColor: meta.bg },
-                        ]}
-                      >
-                        <Text
-                          style={[styles.statusBadgeText, { color: meta.fg }]}
-                        >
-                          {meta.label}
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                })}
+                      {c.fallbackDirectCall}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             )}
-          </ScrollView>
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -647,61 +616,130 @@ export default function Msg91CallModal({
 }
 
 const styles = StyleSheet.create({
+  // Step 1: Confirmation Modal
+  confirmOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  confirmCard: {
+    width: "100%",
+    maxWidth: 360,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 20,
+    gap: 14,
+  },
+  confirmHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  confirmIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  confirmMessage: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  confirmActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 4,
+  },
+  confirmCancelBtn: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  confirmCancelText: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  confirmCallBtn: {
+    flex: 1.3,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  confirmCallText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+
+  // Step 2: Compact MSG91 Call Sheet
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.55)",
     justifyContent: "flex-end",
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     borderWidth: 1,
     borderBottomWidth: 0,
-    maxHeight: "88%",
     overflow: "hidden",
-    paddingBottom: Platform.OS === "ios" ? 24 : 14,
+    paddingBottom: Platform.OS === "ios" ? 26 : 16,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderBottomWidth: 1,
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
     flex: 1,
   },
   headerIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "800",
   },
   headerSub: {
     fontSize: 12,
-    marginTop: 2,
+    marginTop: 1,
     fontWeight: "600",
   },
   closeBtn: {
     padding: 4,
   },
   body: {
-    padding: 18,
-    gap: 14,
+    padding: 16,
+    gap: 12,
   },
   infoCard: {
     borderRadius: 14,
     borderWidth: 1,
     padding: 14,
+    gap: 10,
   },
   infoRow: {
     flexDirection: "row",
@@ -712,8 +750,8 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 10,
     fontWeight: "800",
-    letterSpacing: 0.6,
-    marginBottom: 4,
+    letterSpacing: 0.5,
+    marginBottom: 3,
   },
   infoValue: {
     fontSize: 15,
@@ -728,48 +766,49 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
   },
-  riderCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 14,
+  divider: {
+    height: 1,
+  },
+  riderInlineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 8,
   },
-  riderHeaderRow: {
+  riderInlineRight: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    gap: 10,
   },
   riderPhoneText: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: "800",
   },
   phoneInputRow: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
+    justifyContent: "flex-end",
   },
   prefixText: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: "800",
   },
   phoneInput: {
-    flex: 1,
+    minWidth: 130,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 15,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    fontSize: 13,
     fontWeight: "700",
-  },
-  howText: {
-    fontSize: 12,
-    lineHeight: 17,
   },
   statusCard: {
     borderRadius: 14,
     borderWidth: 1,
-    padding: 14,
-    gap: 8,
+    padding: 12,
+    gap: 6,
   },
   statusTopRow: {
     flexDirection: "row",
@@ -784,12 +823,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusHeading: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "800",
   },
   statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 999,
   },
   statusBadgeText: {
@@ -798,16 +837,7 @@ const styles = StyleSheet.create({
   },
   statusHint: {
     fontSize: 12,
-    lineHeight: 18,
-  },
-  metaFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 2,
-  },
-  metaChip: {
-    fontSize: 11,
-    fontWeight: "600",
+    lineHeight: 17,
   },
   errorBox: {
     flexDirection: "row",
@@ -817,7 +847,7 @@ const styles = StyleSheet.create({
     borderColor: "#FECACA",
     borderWidth: 1,
     borderRadius: 12,
-    padding: 12,
+    padding: 10,
   },
   errorText: {
     flex: 1,
@@ -827,19 +857,19 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   actionsContainer: {
-    gap: 10,
+    gap: 8,
   },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: 13,
+    borderRadius: 12,
   },
   primaryBtnText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "800",
   },
   secondaryBtn: {
@@ -847,38 +877,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingVertical: 11,
+    borderRadius: 12,
     borderWidth: 1,
   },
   secondaryBtnText: {
     fontSize: 13,
     fontWeight: "700",
-  },
-  historyWrap: {
-    gap: 8,
-    marginTop: 4,
-  },
-  historyTitle: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.6,
-  },
-  historyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  historyId: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  historyTime: {
-    fontSize: 11,
-    marginTop: 2,
   },
 });

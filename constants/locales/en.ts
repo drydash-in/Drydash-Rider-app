@@ -542,8 +542,12 @@ const en = {
       callIdLabel: "ID:",
       durationLabel: "Duration:",
       durationUnit: "s",
-      callViaMsg91: "Call via MSG91",
+      callViaMsg91: "Confirm & Call",
       callAgainViaMsg91: "Call Again via MSG91",
+      cancel: "Cancel",
+      confirmPromptTitle: "Confirm Call",
+      confirmPromptMessage:
+        "Do you want to call {customer} via MSG91 now?",
       fallbackDirectCall: "Fallback: Direct Phone Call",
       recentCallsTitle: "RECENT CALLS FOR THIS TASK",
       invalidRiderPhoneError:

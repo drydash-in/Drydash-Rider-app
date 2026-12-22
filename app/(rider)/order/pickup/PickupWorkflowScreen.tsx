@@ -9,6 +9,11 @@ import { useAuth } from "@/context/useAuth";
 import { openMapsNavigation } from "@/utils/navigationHelper";
 import { setMiniWindowSuppressed } from "@/services/OverlayManager";
 import { Ionicons } from "@expo/vector-icons";
+import {
+  Keyboard,
+  // Keep your existing imports
+} from "react-native";
+
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
@@ -341,6 +346,67 @@ export default function PickupWorkflowScreen({
     (sum, item) => sum + item.price,
     0,
   );
+
+  // const handleSearchFocus = () => {
+  //   requestAnimationFrame(() => {
+  //     const searchInput = searchInputContainerRef.current;
+  //     const pickupScroll = pickupScrollRef.current;
+  
+  //     if (!searchInput || !pickupScroll) return;
+  
+  //     searchInput.measureInWindow((_searchX, searchY) => {
+  //       pickupScroll.measureInWindow((_scrollX, scrollY) => {
+  //         const searchYInsideViewport = searchY - scrollY;
+  
+  //         const targetY =
+  //           pickupScrollOffsetRef.current +
+  //           searchYInsideViewport -
+  //           24;
+  
+  //         pickupScroll.scrollTo({
+  //           y: Math.max(0, targetY),
+  //           animated: true,
+  //         });
+  //       });
+  //     });
+  //   });
+  // };
+
+
+  const handleSearchFocus = () => {
+    requestAnimationFrame(() => {
+      const searchInput = searchInputContainerRef.current;
+      const pickupScroll = pickupScrollRef.current;
+  
+      if (!searchInput || !pickupScroll) return;
+  
+      searchInput.measureInWindow((_searchX, searchY, _width, searchHeight) => {
+        pickupScroll.measureInWindow(
+          (_scrollX, scrollY, _scrollWidth, scrollHeight) => {
+            const searchCenterY = searchY + searchHeight / 2;
+            const viewportMiddle = scrollY + scrollHeight / 2;
+  
+            // If search bar is already above the middle,
+            // don't change the scroll position.
+            if (searchCenterY <= viewportMiddle) return;
+  
+            const searchYInsideViewport = searchY - scrollY;
+  
+            const targetY =
+              pickupScrollOffsetRef.current +
+              searchYInsideViewport -
+              24;
+  
+            pickupScroll.scrollTo({
+              y: Math.max(0, targetY),
+              animated: true,
+            });
+          },
+        );
+      });
+    });
+  };
+
 
   const totalItems = capturedItems.length;
 
@@ -1884,7 +1950,7 @@ export default function PickupWorkflowScreen({
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                {/* <TouchableOpacity
                   style={[
                     styles.primaryActionBtn,
                     { backgroundColor: "#DCFCE7" },
@@ -1907,7 +1973,7 @@ export default function PickupWorkflowScreen({
                   >
                     {pw.whatsApp}
                   </Text>
-                </TouchableOpacity>
+                </TouchableOpacity> */}
 
                 <TouchableOpacity
                   style={[
@@ -2301,10 +2367,15 @@ export default function PickupWorkflowScreen({
                               borderWidth: isItemAdded ? 1.5 : 1,
                             },
                           ]}
-                          onPress={() =>
-                            !isItemAdded &&
-                            handleSelectCustomerItem(item)
+                          onPress={() =>{
+                            if (isItemAdded) return;
+
+                            Keyboard.dismiss();
+                            searchInputRef.current?.blur();
+                          
+                            handleSelectCustomerItem(item);
                           }
+                          } 
                         >
                           <Image
                             source={{
@@ -2385,7 +2456,7 @@ export default function PickupWorkflowScreen({
             >
               {pw.selectItem}
             </Text>
-
+{/* this is select item category */}
             <View style={styles.serviceGrid}>
               {SERVICE_OPTIONS.map((service) => {
                 const active = service.slug === selectedService;
@@ -2452,38 +2523,11 @@ export default function PickupWorkflowScreen({
                 size={18}
                 color={theme.subText}
               />
-
+ 
               <TextInput
                 ref={searchInputRef}
                 value={searchQuery}
-                onFocus={() => {
-                  // Bring the search field above the keyboard if it was below
-                  // the current viewport.
-                  requestAnimationFrame(() => {
-                    const searchInput = searchInputContainerRef.current;
-                    const pickupScroll = pickupScrollRef.current;
-
-                    if (!searchInput || !pickupScroll) return;
-
-                    // Measure both views in window coordinates. This avoids
-                    // relying on ScrollView's internal getInnerViewRef API.
-                    searchInput.measureInWindow((_searchX, searchY) => {
-                      (pickupScroll as any).measureInWindow(
-                        (_scrollX: number, scrollY: number) => {
-                        const searchYInsideViewport = searchY - scrollY;
-                        const targetY =
-                          pickupScrollOffsetRef.current +
-                          searchYInsideViewport -
-                          24;
-
-                        pickupScroll.scrollTo({
-                          y: Math.max(0, targetY),
-                          animated: true,
-                        });
-                      });
-                    });
-                  });
-                }}
+                onFocus={handleSearchFocus}
                 onChangeText={setSearchQuery}
                 placeholder={pw.searchItem}
                 placeholderTextColor={theme.subText}
@@ -2492,6 +2536,7 @@ export default function PickupWorkflowScreen({
                   { color: theme.text },
                 ]}
               />
+
             </View>
 
             <ScrollView
@@ -2549,9 +2594,11 @@ export default function PickupWorkflowScreen({
                             : theme.border,
                         },
                       ]}
-                      onPress={() =>
-                        setSelectedCatalogItemId(item._id)
-                      }
+                      onPress={() =>{
+                        setSelectedCatalogItemId(item._id);
+                        Keyboard.dismiss();
+                        searchInputRef.current?.blur();
+                      }}
                     >
                       <Image
                         source={{

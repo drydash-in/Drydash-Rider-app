@@ -1,601 +1,1171 @@
+// const hi = {
+//     auth: {
+//     welcomeTitle: "Shiptos में आपका स्वागत है",
+//     welcomeSubtitle: "राइडर के रूप में लॉग इन करने के लिए अपना पंजीकृत मोबाइल नंबर दर्ज करें",
+//     mobilePlaceholder: "10 अंकों का मोबाइल नंबर",
+//     invalidMobile: "कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।",
+//     failedToSendOtp: "OTP भेजने में विफल",
+//     unableToSendOtp: "OTP भेजने में असमर्थ। कृपया पुनः प्रयास करें।",
+//     getOtp: "OTP प्राप्त करें",
+
+//     otp: {
+//       title: "OTP सत्यापित करें",
+//       subtitle: "आपके मोबाइल नंबर पर भेजा गया 6 अंकों का कोड दर्ज करें",
+//       mobileNumber: "मोबाइल नंबर",
+//       enterCode: "6 अंकों का कोड दर्ज करें",
+//       verifyContinue: "सत्यापित करें और आगे बढ़ें",
+//       didntReceiveCode: "कोड प्राप्त नहीं हुआ?",
+//       sending: "OTP भेजा जा रहा है...",
+//       resend: "OTP दोबारा भेजें",
+//       resendIn: "{seconds} सेकंड में दोबारा भेजें",
+//       sentSuccessfully: "OTP सफलतापूर्वक भेजा गया ✓",
+//       failedToResend: "OTP दोबारा भेजने में विफल",
+//       resendError: "OTP दोबारा भेजने में असमर्थ। कृपया पुनः प्रयास करें।",
+//       invalidCode: "कृपया सही 6 अंकों का OTP दर्ज करें।",
+//       verificationFailed: "OTP सत्यापन विफल रहा",
+//       invalidOtp: "गलत OTP कोड। कृपया पुनः प्रयास करें।",
+//     },
+
+//     },
+//     alert: {
+//       success: "सफल",
+//       error: "त्रुटि",
+//       warning: "चेतावनी",
+//       information: "जानकारी",
+//       confirmation: "पुष्टि",
+//       ok: "ठीक है",
+//     },
+//     common: {
+//       home: "होम",
+//       cancel: "रद्द करें",
+//       submit: "जमा करें",
+//       back: "वापस",
+//       loading: "लोड हो रहा है...",
+//     },
+//     dashboard: {
+//       hello: "नमस्ते",
+//       rider: "राइडर",
+//       morning: "सुबह",
+//       afternoon: "दोपहर",
+//       evening: "शाम",
+//       night: "रात",
+//       readyToManageTasks: "अपने सक्रिय डिलीवरी कार्यों को संभालने के लिए तैयार रहें",
+      
+//       odometerLocation: "ओडोमीटर और लोकेशन",
+//       trackingActive: "ट्रैकिंग चालू है",
+//       trackingOff: "ट्रैकिंग बंद है",
+//       activeOdometerTrip: "सक्रिय ओडोमीटर ट्रिप",
+//       startOdometerTrip: "ओडोमीटर ट्रिप शुरू करें",
+//       startKm: "शुरुआती KM",
+//       recorded: "दर्ज किया गया",
+//       tapToEnd: "समाप्त करने के लिए टैप करें",
+//       recordOdometerAndStartGps: "ओडोमीटर दर्ज करें और लाइव GPS शुरू करें",
+//       endTrip: "ट्रिप समाप्त करें",
+//       startTrip: "ट्रिप शुरू करें",
+
+//       gps: "GPS",
+//       syncingLocation: "लोकेशन सिंक हो रही है...",
+//       gpsReady: "GPS तैयार है",
+//       setup: "सेटअप",
+//       noTripStarted: "अभी तक कोई ट्रिप शुरू नहीं हुई है",
+//       startTripBeforeWorkflow:
+//         "कार्य शुरू करने से पहले आपको अपनी ट्रिप शुरू करनी होगी।",
+//       noTaskAssigned: "कोई कार्य असाइन नहीं किया गया",
+//       taskNotAssignedMessage: "आपको अभी तक कोई कार्य असाइन नहीं किया गया है। कृपया कार्य असाइन होने तक प्रतीक्षा करें।",
+//       permissionRequired: "अनुमति आवश्यक है",
+//       cameraPermissionMessage: "ओडोमीटर की फोटो लेने के लिए कैमरा एक्सेस आवश्यक है।",
+//       okay: "ठीक है",
+//       missingInformation: "जानकारी अधूरी है",
+//       enterStartKmAndPhoto: "कृपया शुरुआती KM दर्ज करें और ओडोमीटर की फोटो लें",
+//       enterEndKmAndPhoto: "कृपया अंतिम KM दर्ज करें और ओडोमीटर की फोटो लें",
+    
+//       tripStarted: "ट्रिप शुरू हो गई",
+//       tripStartedMessage: "ओडोमीटर ट्रिप शुरू हो गई है और लाइव लोकेशन ट्रैकिंग चालू हो गई है!",
+//       tripCompleted: "ट्रिप पूरी हो गई",
+//       distanceCovered: "कुल दूरी: {distance} KM",
+//       trackingStoppedMessage: "लाइव लोकेशन ट्रैकिंग बंद कर दी गई है। बहुत अच्छा काम!",
+//       error: "त्रुटि",
+//       failedToStartTrip: "ट्रिप शुरू करने में विफल",
+//       failedToEndTrip: "ट्रिप समाप्त करने में विफल",
+//       networkError: "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।",
+    
+//       assignedRoute: "असाइन किया गया रूट",
+//       totalDistance: "कुल दूरी",
+//       estimatedDuration: "अनुमानित समय",
+//       totalStops: "कुल स्टॉप",
+//       hours: "घंटे",
+//       km: "किमी",
+//       noActiveTrip: "कोई सक्रिय ट्रिप असाइन नहीं है",
+//       refreshOrWait: "रिफ्रेश करने के लिए नीचे खींचें या डिस्पैचर द्वारा कार्य असाइन होने की प्रतीक्षा करें।",
+    
+//       currentActiveTask: "वर्तमान सक्रिय कार्य",
+//       pickup: "पिकअप",
+//       delivery: "डिलीवरी",
+//       delayed: "देरी हुई",
+//       completed: "पूरा हुआ",
+//       estimated: "अनुमानित",
+//       collect: "प्राप्त करें",
+//       pickupSlot: "पिकअप समय",
+//       deliverySlot: "डिलीवरी समय",
+//       navigate: "रास्ता देखें",
+//       viewDetails: "विवरण देखें",
+//       startWorkflow: "कार्य शुरू करें",
+//       stopLocationAddress: "स्टॉप #{index} का पता",
+    
+//       endOdometerTrip: "ओडोमीटर ट्रिप समाप्त करें",
+//       startOdometerTripTitle: "ओडोमीटर ट्रिप शुरू करें",
+//       recordFinalReading: "अंतिम ओडोमीटर रीडिंग दर्ज करें और लोकेशन ट्रैकिंग बंद करें",
+//       recordStartingReading: "शुरुआती ओडोमीटर रीडिंग दर्ज करें और लोकेशन ट्रैकिंग शुरू करें",
+//       odometerReading: "ओडोमीटर रीडिंग (KM)",
+//       enterEndingKm: "अंतिम KM दर्ज करें",
+//       enterStartingKm: "शुरुआती KM दर्ज करें",
+//       odometerPhoto: "ओडोमीटर की फोटो",
+//       compressing: "फोटो कंप्रेस हो रही है...",
+//       compressed: "कंप्रेस की गई",
+//       retakePhoto: "दोबारा फोटो लें",
+//       captureOdometer: "ओडोमीटर की फोटो लें",
+//       captureOdometerDescription: "अपने ओडोमीटर की स्पष्ट फोटो लें",
+//       cancel: "रद्द करें",
+//       processing: "प्रोसेस हो रहा है...",
+//       endTripAndStopTracking: "ट्रिप समाप्त करें और ट्रैकिंग बंद करें",
+//       startTripAndTrackLocation: "ट्रिप शुरू करें और लोकेशन ट्रैक करें",
+//     },
+//    help: {
+//       title: "सहायता केंद्र",
+//       subtitle: "हम आपकी कैसे मदद कर सकते हैं?",
+//       tripIssues: "ट्रिप और शिफ्ट से जुड़ी समस्याएँ",
+//       orderIssues: "ऑर्डर और डिलीवरी से जुड़ी समस्याएँ",
+//       paymentIssues: "भुगतान और कमाई",
+//     },
+    
+//     helpDesk: {
+//       title: "हेल्प डेस्क",
+//       subtitle: "हम आपकी सहायता के लिए यहाँ हैं।",
+//       needAssistance: "क्या आपको सहायता चाहिए?",
+//       supportReady: "हमारी सपोर्ट टीम आपकी मदद के लिए तैयार है।",
+//       supportAssistance: "सहायता उपलब्ध है",
+//       quickSupport: "त्वरित सहायता",
+//       callSupport: "सपोर्ट को कॉल करें",
+//       talkToTeam: "हमारी टीम से बात करें",
+//       emailSupport: "ईमेल सहायता",
+//       sendEmail: "हमें ईमेल भेजें",
+//       loadingNumber: "MSG91 नंबर लोड हो रहा है...",
+//       helplineUnavailableTitle: "सपोर्ट नंबर उपलब्ध नहीं है",
+//       helplineUnavailableMessage:
+//         "अभी MSG91 हेल्पलाइन नंबर लोड नहीं हो सका। कृपया इंटरनेट कनेक्शन जाँचें या ईमेल सहायता का उपयोग करें।",
+//       dialerUnavailableTitle: "डायलर उपलब्ध नहीं है",
+//       dialerUnavailableMessage: "कृपया अपने फोन से {number} पर कॉल करें।",
+//       browseTopics: "सहायता विषय देखें",
+//       faqTitle: "अक्सर पूछे जाने वाले प्रश्न",
+//       stillNeedHelp: "क्या आपको अभी भी मदद चाहिए?",
+//       contactFurther: "अधिक सहायता के लिए हमारी सपोर्ट टीम से संपर्क करें।",
+//       contactSupport: "सपोर्ट से संपर्क करें",
+//       topics: {
+//         tripShiftTitle: "ट्रिप और शिफ्ट संबंधी समस्याएँ",
+//         tripShiftSubtitle: "अपनी दैनिक ट्रिप शुरू या समाप्त करना",
+//         orderDeliveryTitle: "ऑर्डर और डिलीवरी संबंधी समस्याएँ",
+//         orderDeliverySubtitle: "पिकअप या डिलीवरी में समस्याएँ",
+//         paymentEarningsTitle: "भुगतान और कमाई",
+//         paymentEarningsSubtitle: "भुगतान, प्रोत्साहन और कमाई",
+//         appTechnicalTitle: "ऐप और तकनीकी समस्याएँ",
+//         appTechnicalSubtitle: "ऐप त्रुटियाँ, GPS या ट्रैकिंग समस्याएँ",
+//         accountProfileTitle: "खाता और प्रोफ़ाइल",
+//         accountProfileSubtitle: "अपनी व्यक्तिगत जानकारी अपडेट करें",
+//       },
+//       faqs: {
+//         tripQuestion: "अगर मेरी ट्रिप शुरू नहीं हो रही है, तो मुझे क्या करना चाहिए?",
+//         tripAnswer: "सुनिश्चित करें कि शुरुआती ओडोमीटर रीडिंग सही दर्ज की गई है और आवश्यक ओडोमीटर फोटो अपलोड की गई है। लोकेशन अनुमति और इंटरनेट कनेक्शन जाँचें। समस्या बनी रहने पर सपोर्ट से संपर्क करें।",
+//         ordersQuestion: "अगर मुझे असाइन किए गए ऑर्डर दिखाई नहीं दे रहे हैं, तो क्या करूँ?",
+//         ordersAnswer: "अपना इंटरनेट कनेक्शन जाँचें और Tasks स्क्रीन को रिफ्रेश करें। यदि असाइन किए गए ऑर्डर फिर भी दिखाई नहीं देते हैं, तो सपोर्ट टीम से संपर्क करें।",
+//         gpsQuestion: "अगर GPS ट्रैकिंग बंद हो जाए, तो मुझे क्या करना चाहिए?",
+//         gpsAnswer: "लोकेशन अनुमति चालू करें, बैकग्राउंड लोकेशन एक्सेस दें और सुनिश्चित करें कि बैटरी ऑप्टिमाइज़ेशन ऐप को प्रतिबंधित नहीं कर रहा है।",
+//         paymentQuestion: "भुगतान संबंधी समस्या की रिपोर्ट कैसे करूँ?",
+//         paymentAnswer: "अपने राइडर विवरण, संबंधित ऑर्डर जानकारी और भुगतान विवरण के साथ सपोर्ट टीम से संपर्क करें।",
+//       },
+//     },
+
+//     navigation: {
+//       home: "होम",
+//       tasks: "कार्य",
+//       helpDesk: "सहायता केंद्र",
+//       profile: "प्रोफ़ाइल",
+//     },
+//     notifications: {
+//       title: "सूचनाएं",
+//       emptyTitle: "अभी कोई सूचना नहीं है",
+//       emptyMessage: "पिकअप या डिलीवरी से जुड़ी नई सूचनाएं यहां दिखाई देंगी",
+//     },
+//     pickup: {
+//       noPickups: "अभी कोई पिकअप नहीं है",
+//       noPickupsDescription:
+//         "आपके सभी पिकअप पूरे हो चुके हैं। नए पिकअप असाइन होने पर यहाँ दिखाई देंगे।",
+    
+//       assignedPickups: "असाइन किए गए पिकअप",
+//       noPendingPickups: "कोई पेंडिंग पिकअप नहीं है",
+//       noPendingPickupsDescription:
+//         "आपके सभी पेंडिंग पिकअप पूरे हो चुके हैं।",
+    
+//       delayed: "देरी हुई",
+//       customer: "ग्राहक",
+//       addressNotAvailable: "पता उपलब्ध नहीं है",
+//       slot: "समय स्लॉट",
+    
+//       completedPickups: "पूरे किए गए पिकअप",
+//       completed: "पूरा हुआ",
+//     },
+//     pickupWorkflow: {
+//       title: "पिकअप",
+//       pickupDetails: "पिकअप विवरण",
+//       completed: "पिकअप पूरा हुआ ✓",
+//       readOnlyMessage:
+//         "यह पिकअप प्रोसेस हो चुका है। आइटम और विवरण केवल देखने के लिए उपलब्ध हैं।",
+    
+//       scheduledSlot: "निर्धारित पिकअप समय",
+//       delayed: "देरी हुई",
+//       originalSlot: "मूल समय",
+//       revised: "संशोधित समय",
+//       delayReason: "देरी का कारण",
+    
+//       call: "कॉल करें",
+//       whatsApp: "व्हाट्सएप",
+//       navigate: "नेविगेट करें",
+//       reschedule: "समय बदलें",
+//       cancel: "रद्द करें",
+    
+//       captureItemPhotos: "1. आइटम की फोटो लें",
+//       openCamera: "कैमरा खोलें",
+//       noPhotos: "अभी तक कोई फोटो नहीं ली गई",
+//       photosReady: "{count} फोटो तैयार हैं",
+//       compressingPhoto: "फोटो कंप्रेस हो रही है...",
+    
+//       customerItems: "ग्राहक के आइटम",
+//       show: "दिखाएँ",
+//       hide: "छिपाएँ",
+//       tapCustomerItem:
+//         "फोटो लेने और पिकअप में जोड़ने के लिए नीचे किसी भी आइटम पर टैप करें:",
+    
+//       quantity: "मात्रा",
+//       added: "जोड़ा गया",
+//       add: "जोड़ें",
+    
+//       selectItem: "आइटम चुनें",
+//       searchItem: "आइटम खोजें (जैसे जूते)",
+//       loadingItems: "आइटम लोड हो रहे हैं...",
+//       noItemsFound: "कोई आइटम नहीं मिला।",
+//       addItem: "आइटम जोड़ें",
+    
+//       services: {
+//         laundry: "लॉन्ड्री",
+//         shoeSpa: "शू स्पा",
+//         dryClean: "ड्राई क्लीन",
+//         leatherItems: "लेदर आइटम",
+//       },
+    
+//       summary: "सारांश",
+//       itemCount: "{count} आइटम",
+//       noItemsAdded: "कोई आइटम नहीं जोड़ा गया",
+//       photoCount: "{count} फोटो",
+    
+//       voiceInstructions: "वॉइस निर्देश",
+//       noVoiceNote: "कोई वॉइस नोट नहीं",
+//       optionalVoiceNote: "प्रोसेसिंग टीम के लिए वैकल्पिक संदेश।",
+//       recordedDuration: "{duration} रिकॉर्ड किया गया",
+    
+//       totalItems: "कुल आइटम",
+//       uploading: "अपलोड हो रहा है...",
+//       completePickup: "पिकअप पूरा करें",
+    
+//       captureItems: "आइटम की फोटो लें",
+//       cameraPermissionRequired: "कैमरा अनुमति आवश्यक है।",
+//       confirmPhotos: "फोटो कन्फर्म करें",
+//       confirmPhotosCount: "फोटो कन्फर्म करें ({count})",
+    
+//       confirmCompleteTask: "क्या आप वाकई इस टास्क को पूरा करना चाहते हैं? इस कार्रवाई को वापस नहीं किया जा सकता।",
+//       completeTask: "टास्क पूरा करें",
+      
+//       cancelPickup: "पिकअप रद्द करें",
+//       cancelReasonPlaceholder:
+//         "कारण लिखें या वॉइस रिकॉर्ड करें (एक आवश्यक है)",
+//       recording: "रिकॉर्डिंग हो रही है...",
+//       voiceRecorded: "वॉइस रिकॉर्ड हो गई",
+//       cancelReasonRequired:
+//         "पिकअप रद्द करने के लिए नोट लिखें या वॉइस मैसेज रिकॉर्ड करें।",
+//       close: "बंद करें",
+//       cancelling: "रद्द किया जा रहा है...",
+//       confirmCancel: "रद्द करने की पुष्टि करें",
+//       confirm: "पुष्टि करें",
+    
+//       whatsAppMessage:
+//         "नमस्ते, मैं आपका पिकअप राइडर हूँ। मैं आपकी लॉन्ड्री लेने के लिए पहुँच गया हूँ।",
+    
+//       rescheduleConfirmTitle: "पिकअप का समय बदलने की पुष्टि करें?",
+//       rescheduleConfirmMessage:
+//         "क्या आप वाकई इस पिकअप का समय {date} करना चाहते हैं?",
+//       rescheduleConfirmFallback:
+//         "क्या आप वाकई इस पिकअप का समय बदलना चाहते हैं?",
+//         alerts: {
+//           locationNeeded: "लोकेशन आवश्यक है",
+//           enableLocation:
+//             "पिकअप पूरा करने के लिए कृपया लोकेशन चालू करें ताकि आपकी वर्तमान स्थिति का उपयोग किया जा सके।",
+//           locationUnavailable: "लोकेशन उपलब्ध नहीं है",
+//           locationFetchFailed:
+//             "बैकग्राउंड में लोकेशन प्राप्त नहीं हो सकी। कृपया लोकेशन चालू करके दोबारा प्रयास करें।",
+        
+//           success: "सफल",
+//           error: "त्रुटि",
+//           permissionRequired: "अनुमति आवश्यक है",
+//           microphonePermission: "माइक्रोफोन की अनुमति आवश्यक है।",
+//           cameraPermission: "कैमरा की अनुमति आवश्यक है।",
+        
+//           recordingFailed: "रिकॉर्डिंग विफल",
+//           couldNotStartRecording: "रिकॉर्डिंग शुरू नहीं हो सकी।",
+//           couldNotFinishRecording: "रिकॉर्डिंग पूरी नहीं हो सकी।",
+//           stopRecordingFailed: "रिकॉर्डिंग बंद नहीं हो सकी",
+        
+//           playbackError: "प्लेबैक त्रुटि",
+//           unablePlayback: "रिकॉर्डिंग चलाने या रोकने में असमर्थ।",
+//           unablePlayVoice: "वॉइस नोट चलाने में असमर्थ।",
+        
+//           missingOrderId: "ऑर्डर आईडी उपलब्ध नहीं है",
+//           userInfoMissing:
+//             "यूज़र की जानकारी उपलब्ध नहीं है। कृपया दोबारा लॉग इन करें।",
+//           pickupCancelled: "पिकअप रद्द कर दिया गया",
+//           requestTimeout:
+//             "रिक्वेस्ट का समय समाप्त हो गया। कृपया अपना इंटरनेट कनेक्शन जाँचें।",
+        
+//           captureFailed: "फोटो लेने में विफल",
+//           fileLoadFailed: "फाइल लोड नहीं हो सकी",
+        
+//           selectItem: "आइटम चुनें",
+//           chooseItem: "इन फोटो के लिए एक आइटम चुनें।",
+//           capturePhotos: "फोटो लें",
+//           takePhotoFirst: "कृपया पहले कम से कम एक फोटो लें।",
+        
+//           noItems: "कोई आइटम नहीं",
+//           captureOneItem:
+//             "पिकअप पूरा करने से पहले कम से कम एक आइटम की फोटो लें।",
+        
+//           locationNotReady: "लोकेशन तैयार नहीं है",
+//           locationStillUnavailable:
+//             "लोकेशन अभी उपलब्ध नहीं है। कृपया इसे चालू करें और पिकअप पूरा करने से पहले कुछ देर प्रतीक्षा करें।",
+        
+//           tripNotStarted: "ट्रिप / शिफ्ट शुरू नहीं हुई है 🛑",
+//           startTripFirst:
+//             "आज की ट्रिप शुरू किए बिना आप पिकअप पूरा नहीं कर सकते। कृपया डैशबोर्ड पर जाकर शुरुआती ओडोमीटर रीडिंग दर्ज करें।",
+//           startTripNow: "अभी ट्रिप शुरू करें",
+        
+//           confirmCompleteTask:
+//             "क्या आप वाकई इस टास्क को पूरा करना चाहते हैं? इस कार्रवाई को वापस नहीं किया जा सकता।",
+//           completeTask: "टास्क पूरा करें",
+//           cancel: "रद्द करें",
+//           confirm: "पुष्टि करें",
+        
+//           uploadFailed: "अपलोड विफल",
+//           pickupCompleted: "पिकअप सफलतापूर्वक पूरा हुआ।",
+//           rescheduled: "पिकअप का समय सफलतापूर्वक बदल दिया गया",
+        
+//           failedToLoad: "पिकअप लोड नहीं हो सका",
+//           failedToLoadCatalog: "आइटम लोड नहीं हो सके",
+//           failedToReschedule: "पिकअप का समय बदलने में विफल",
+//           failedToCancel: "पिकअप रद्द करने में विफल",
+//         },
+
+//     },
+//     riderProfile: {
+//       riderUser: "राइडर यूज़र",
+//       assignedPlant: "आवंटित प्लांट",
+//       defaultPlant: "दिल्ली सेंट्रल",
+    
+//       totalOrders: "कुल ऑर्डर",
+//       onTimeDelivery: "समय पर डिलीवरी",
+//       riderRating: "राइडर रेटिंग",
+    
+//       walletPayouts: "वॉलेट और भुगतान",
+//       notifications: "सूचनाएँ",
+//       appSettings: "ऐप सेटिंग्स",
+    
+//       logoutAccount: "अकाउंट से लॉग आउट करें",
+//       logoutTitle: "लॉग आउट",
+//       logoutMessage: "क्या आप वाकई लॉग आउट करना चाहते हैं?",
+//       logout: "लॉग आउट",
+//       cancel: "रद्द करें",
+//     },
+//     trackingSetup: {
+//       title: "ट्रैकिंग सेटअप",
+//       heroTitle: "लाइव लोकेशन चालू रखें",
+//       heroSubtitle:
+//         "यह स्क्रीन आपके फ़ोन की उन सेटिंग्स के बारे में बताती है जो बैकग्राउंड में लोकेशन शेयर करने के लिए ज़रूरी हैं।",
+//       prepareTracking: "ट्रैकिंग के लिए डिवाइस तैयार करें",
+    
+//       deviceCheck: "डिवाइस की जाँच",
+//       refresh: "रिफ्रेश करें",
+//       locationAccess: "लोकेशन एक्सेस",
+//       locationAccessSubtitle: "ऐप इस फ़ोन की लोकेशन प्राप्त कर सकता है।",
+//       backgroundLocation: "बैकग्राउंड लोकेशन",
+//       backgroundLocationSubtitle:
+//         "स्क्रीन बंद होने पर भी ऐप लोकेशन शेयर कर सकता है।",
+//       notifications: "नोटिफिकेशन",
+//       notificationsSubtitle:
+//         "लाइव ट्रैकिंग का नोटिफिकेशन दिखाई देता रहेगा।",
+//       trackingService: "ट्रैकिंग सर्विस",
+//       trackingServiceSubtitle: "लाइव लोकेशन शेयरिंग अभी चालू है।",
+//       batteryExemption: "बैटरी ऑप्टिमाइज़ेशन",
+//       batteryExemptionSubtitle:
+//         "आपने पहले ही बैटरी ऑप्टिमाइज़ेशन सेटिंग खोली है।",
+//       ok: "ठीक है",
+//       needsWork: "ध्यान दें",
+    
+//       quickSettings: "फ़ोन की ज़रूरी सेटिंग्स",
+//       displayOverlay: "अन्य ऐप्स के ऊपर दिखाएँ",
+//       displayOverlaySubtitle:
+//         "दूसरे ऐप्स इस्तेमाल करते समय फ्लोटिंग मिनी-विंडो ट्रैकिंग ओवरले की अनुमति दें।",
+//       appInfo: "ऐप की जानकारी खोलें",
+//       appInfoSubtitle:
+//         "नोटिफिकेशन और बैकग्राउंड एक्टिविटी चालू करें और परमिशन जाँचें।",
+//       batterySettings: "बैटरी सेटिंग्स खोलें",
+//       batterySettingsSubtitle:
+//         "इस ऐप को Unrestricted / Don't optimize पर सेट करें।",
+//       locationSettings: "लोकेशन सेटिंग्स खोलें",
+//       locationSettingsSubtitle:
+//         "सुनिश्चित करें कि GPS और लोकेशन सर्विस चालू हैं।",
+//       allSettings: "सभी सेटिंग्स खोलें",
+//       allSettingsSubtitle: "ज़रूरत पड़ने पर फ़ोन की सिस्टम सेटिंग्स खोलें।",
+    
+//       preferences: "ट्रैकिंग प्राथमिकताएँ",
+//       updateInterval: "अपडेट का अंतराल",
+//       movementSensitivity: "मूवमेंट सेंसिटिविटी",
+//       savePreferences: "सेटिंग्स सेव करें",
+    
+//       whyThisMatters: "यह क्यों ज़रूरी है",
+//       whyThisMattersText:
+//         "Android स्क्रीन बंद होने पर बैकग्राउंड में चलने वाले काम को रोक सकता है। लाइव लोकेशन शेयरिंग जारी रखने के लिए Foreground Service, बैटरी छूट और Auto-start की अनुमति ज़रूरी है।",
+//       goToDashboard: "डैशबोर्ड पर जाएँ",
+    
+//       alerts: {
+//         locationPermissionTitle: "लोकेशन परमिशन ज़रूरी है",
+//         locationPermissionMessage:
+//           "कृपया लोकेशन एक्सेस की अनुमति दें ताकि राइडर ऐप बैकग्राउंड में लोकेशन शेयर कर सके।",
+//         backgroundPermissionTitle: "बैकग्राउंड परमिशन ज़रूरी है",
+//         backgroundPermissionMessage:
+//           "लोकेशन एक्सेस को हमेशा अनुमति दें। इसके बाद यहाँ वापस आकर ट्रैकिंग शुरू करें।",
+//         batterySettingsTitle: "बैटरी सेटिंग्स",
+//         batterySettingsMessage:
+//           "कृपया ऐप को Unrestricted पर सेट करें और विकल्प उपलब्ध होने पर Auto-start की अनुमति दें।",
+//         trackingNotStartedTitle: "ट्रैकिंग अभी शुरू नहीं हुई है",
+//         trackingNotStartedMessage:
+//           "इन सेटिंग्स को चालू करने के बाद डैशबोर्ड पर Start Location Sharing बटन का उपयोग करें।",
+//         readyTitle: "तैयार है",
+//         readyMessage:
+//           "आपका डिवाइस अब लाइव लोकेशन शेयरिंग के लिए तैयार है।",
+//         savedTitle: "सेव हो गया",
+//         savedMessage: "ट्रैकिंग प्राथमिकताएँ अपडेट कर दी गई हैं।",
+//       },
+//     },
+//     tasks: {
+//       totalStops: "कुल स्टॉप",
+//       distance: "दूरी",
+//       estimatedTime: "अनुमानित समय",
+    
+//       currentTask: "वर्तमान कार्य",
+//       delayed: "देरी हुई",
+//       estimated: "अनुमानित :",
+//       collect: "वसूल करें :",
+//       pickupSlot: "पिकअप समय:",
+//       deliverySlot: "डिलीवरी समय:",
+//       startWorkflow: "कार्य शुरू करें",
+    
+//       remainingRouteTasks: "बाकी रूट के कार्य",
+//       slot: "समय:",
+//       stopLocationAddress: "स्टॉप #{index} का स्थान",
+//       stopAddress: "स्टॉप #{index} का पता",
+//       showFewerTasks: "कम कार्य दिखाएं",
+//       viewAllRemainingTasks: "बाकी सभी कार्य देखें ({count})",
+    
+//       allRouteTasksCompleted: "रूट के सभी कार्य पूरे हो गए 🎉",
+//       allTasksCompletedMessage:
+//         "आपने इस ट्रिप के सभी {count} पिकअप और डिलीवरी कार्य पूरे कर लिए हैं।",
+    
+//       completedTasks: "पूरे किए गए कार्य ({count})",
+//       completed: "पूरा हुआ",
+    
+//       noTasksAssigned: "अभी कोई कार्य असाइन नहीं किया गया है",
+//       noTasksMessage:
+//         "अभी आपके पास कोई सक्रिय या पूरा किया गया पिकअप/डिलीवरी कार्य नहीं है। रिफ्रेश करने के लिए नीचे खींचें या बाद में फिर से देखें।",
+//       refreshTasks: "कार्य रिफ्रेश करें",
+//     },
+//     wallet: {
+//       withdrawFunds: "पैसे निकालें",
+//       availableBalance: "उपलब्ध बैलेंस",
+//       earningsSafe: "आपकी कमाई हमारे पास सुरक्षित है",
+//       todayEarnings: "आज की कमाई",
+//       averageEarnings: "प्रति ऑर्डर औसत कमाई: ₹30",
+//       minimumWithdrawalNotice: "पैसे निकालने की न्यूनतम राशि ₹5,000 है",
+//       withdrawAmount: "₹2,450.00 निकालें",
+//       earningHistory: "कमाई का इतिहास",
+//       withdrawalHistory: "निकासी का इतिहास",
+//       balance: "बैलेंस",
+//       minimumWithdrawalTitle: "न्यूनतम निकासी राशि",
+//       minimumWithdrawalMessage:
+//         "पैसे निकालने की न्यूनतम राशि ₹5,000 है। आपका वर्तमान उपलब्ध बैलेंस ₹2,450.00 है।",
+//       ok: "ठीक है",
+
+//       transactions: {
+//         bankWithdrawal: "बैंक से निकासी",
+//         orderDeliveryCommission: "ऑर्डर डिलीवरी कमीशन",
+//         weeklyBonusIncentive: "साप्ताहिक बोनस प्रोत्साहन",
+//       },
+
+//       dates: {
+//         jun7: "7 जून, 2026",
+//         may31: "31 मई, 2026",
+//         may26: "26 मई, 2026",
+//         todayTime: "आज, दोपहर 02:45 बजे",
+//         yesterdayTime: "कल, शाम 06:00 बजे",
+//       },
+//     },
+//     msg91Call: {
+//       title: "MSG91 मास्क कॉल",
+//       pickupTask: "पिकअप कार्य",
+//       deliveryTask: "डिलीवरी कार्य",
+//       customerTask: "ग्राहक कार्य",
+//       customerLabel: "ग्राहक",
+//       customerFallback: "ग्राहक",
+//       protectedViaMsg91: "MSG91 द्वारा सुरक्षित",
+//       msg91NumberLabel: "MSG91 नंबर",
+//       defaultCallerName: "DryDash MSG91 नंबर",
+//       yourReceivingPhoneLabel: "आपका कॉल रिसीव करने वाला नंबर",
+//       change: "बदलें",
+//       notSet: "सेट नहीं है",
+//       phonePlaceholder: "10 अंकों का मोबाइल नंबर",
+//       howItWorks:
+//         "MSG91 पहले {callerId} से आपके फोन पर कॉल करेगा। कॉल उठाने पर यह आपका निजी नंबर साझा किए बिना आपको ग्राहक से जोड़ देगा।",
+//       checkingMsg91: "MSG91 की जाँच हो रही है...",
+//       connectingMsg91: "MSG91 से जुड़ रहा है...",
+//       connectingHint:
+//         "कॉल अनुरोध भेजा जा रहा है। इनकमिंग कॉल उठाने के लिए अपना फोन तैयार रखें।",
+//       processingCall: "कॉल प्रोसेस हो रही है...",
+//       callIdLabel: "आईडी:",
+//       durationLabel: "अवधि:",
+//       durationUnit: " सेकंड",
+//       callViaMsg91: "MSG91 से कॉल करें",
+//       callAgainViaMsg91: "MSG91 से फिर कॉल करें",
+//       fallbackDirectCall: "विकल्प: सीधे फोन कॉल करें",
+//       recentCallsTitle: "इस कार्य की हालिया कॉल",
+//       invalidRiderPhoneError:
+//         "अपना सही 10 अंकों का मोबाइल नंबर दर्ज करें ताकि MSG91 पहले आपको कॉल कर सके।",
+//       missingConfigError:
+//         "बैकएंड पर MSG91 वॉइस कॉन्फ़िगर नहीं है ({details})।",
+//       couldNotStartError: "MSG91 कॉल शुरू नहीं हो सकी।",
+//       failedInitiateError: "MSG91 कॉल शुरू करने में विफल। कृपया पुनः प्रयास करें।",
+//       statuses: {
+//         initiated: {
+//           label: "कॉल शुरू हो रही है",
+//           hint: "MSG91 को अनुरोध भेजा जा रहा है...",
+//         },
+//         queued: {
+//           label: "आपके फोन पर कॉल आ रही है",
+//           hint: "MSG91 अभी आपके फोन पर कॉल कर रहा है। ग्राहक से जुड़ने के लिए आने वाली कॉल उठाएँ।",
+//         },
+//         ringing: {
+//           label: "घंटी बज रही है",
+//           hint: "फोन की घंटी बज रही है। ग्राहक से जुड़ने के लिए लाइन पर बने रहें।",
+//         },
+//         in_progress: {
+//           label: "कॉल जुड़ गई",
+//           hint: "आप MSG91 के माध्यम से ग्राहक से जुड़ चुके हैं।",
+//         },
+//         completed: {
+//           label: "कॉल पूरी हुई",
+//           hint: "कॉल समाप्त और रिकॉर्ड हो गई है।",
+//         },
+//         busy: {
+//           label: "व्यस्त",
+//           hint: "लाइन व्यस्त थी। फिर से प्रयास करने के लिए दोबारा कॉल करें।",
+//         },
+//         no_answer: {
+//           label: "कोई उत्तर नहीं",
+//           hint: "कॉल का उत्तर नहीं मिला। आप दोबारा प्रयास कर सकते हैं।",
+//         },
+//         failed: {
+//           label: "विफल",
+//           hint: "MSG91 कॉल नहीं जोड़ सका।",
+//         },
+//         cancelled: {
+//           label: "रद्द",
+//           hint: "कॉल रद्द कर दी गई।",
+//         },
+//       },
+//     },
+//   };
+  
+//   export default hi;
+
+
 const hi = {
-    auth: {
-    welcomeTitle: "Shiptos में आपका स्वागत है",
-    welcomeSubtitle: "राइडर के रूप में लॉग इन करने के लिए अपना पंजीकृत मोबाइल नंबर दर्ज करें",
-    mobilePlaceholder: "10 अंकों का मोबाइल नंबर",
-    invalidMobile: "कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।",
-    failedToSendOtp: "OTP भेजने में विफल",
-    unableToSendOtp: "OTP भेजने में असमर्थ। कृपया पुनः प्रयास करें।",
-    getOtp: "OTP प्राप्त करें",
+  auth: {
+    welcomeTitle: "Shiptos mein swagat hai",
+    welcomeSubtitle: "Login ke liye apna mobile number daalein",
+    mobilePlaceholder: "10 digit mobile number",
+    invalidMobile: "Sahi 10 digit number daalein.",
+    failedToSendOtp: "OTP nahi gaya",
+    unableToSendOtp: "OTP nahi bhej paaye. Dobara try karein.",
+    getOtp: "OTP lein",
 
     otp: {
-      title: "OTP सत्यापित करें",
-      subtitle: "आपके मोबाइल नंबर पर भेजा गया 6 अंकों का कोड दर्ज करें",
-      mobileNumber: "मोबाइल नंबर",
-      enterCode: "6 अंकों का कोड दर्ज करें",
-      verifyContinue: "सत्यापित करें और आगे बढ़ें",
-      didntReceiveCode: "कोड प्राप्त नहीं हुआ?",
-      sending: "OTP भेजा जा रहा है...",
-      resend: "OTP दोबारा भेजें",
-      resendIn: "{seconds} सेकंड में दोबारा भेजें",
-      sentSuccessfully: "OTP सफलतापूर्वक भेजा गया ✓",
-      failedToResend: "OTP दोबारा भेजने में विफल",
-      resendError: "OTP दोबारा भेजने में असमर्थ। कृपया पुनः प्रयास करें।",
-      invalidCode: "कृपया सही 6 अंकों का OTP दर्ज करें।",
-      verificationFailed: "OTP सत्यापन विफल रहा",
-      invalidOtp: "गलत OTP कोड। कृपया पुनः प्रयास करें।",
+      title: "OTP verify karein",
+      subtitle: "Mobile par aaya 6 digit code daalein",
+      mobileNumber: "Mobile number",
+      enterCode: "6 digit code daalein",
+      verifyContinue: "Verify karein",
+      didntReceiveCode: "Code nahi mila?",
+      sending: "OTP ja raha hai...",
+      resend: "OTP dobara bhejein",
+      resendIn: "{seconds} second mein dobara bhejein",
+      sentSuccessfully: "OTP bhej diya ✓",
+      failedToResend: "OTP dobara nahi gaya",
+      resendError: "OTP nahi bhej paaye. Dobara try karein.",
+      invalidCode: "Sahi 6 digit OTP daalein.",
+      verificationFailed: "OTP verify nahi hua",
+      invalidOtp: "OTP galat hai. Dobara try karein.",
+    },
+  },
+  alert: {
+    success: "Ho gaya",
+    error: "Error",
+    warning: "Dhyan dein",
+    information: "Jaankari",
+    confirmation: "Confirm karein",
+    ok: "Theek hai",
+  },
+  common: {
+    home: "Home",
+    cancel: "Cancel",
+    submit: "Submit",
+    back: "Wapas",
+    loading: "Load ho raha hai...",
+  },
+  dashboard: {
+    hello: "Namaste",
+    rider: "Rider",
+    morning: "Subah",
+    afternoon: "Dopahar",
+    evening: "Shaam",
+    night: "Raat",
+    readyToManageTasks: "Aaj ke kaam ke liye taiyaar rahein",
+
+    odometerLocation: "Odometer aur Location",
+    trackingActive: "Tracking chalu hai",
+    trackingOff: "Tracking band hai",
+    activeOdometerTrip: "Chalu Trip",
+    startOdometerTrip: "Trip shuru karein",
+    startKm: "Start KM",
+    recorded: "Note ho gaya",
+    tapToEnd: "Khatam karne ke liye tap karein",
+    recordOdometerAndStartGps: "Odometer daalein, GPS chalu hoga",
+    endTrip: "Trip khatam karein",
+    startTrip: "Trip shuru karein",
+
+    gps: "GPS",
+    syncingLocation: "Location sync ho rahi hai...",
+    gpsReady: "GPS ready hai",
+    setup: "Setup",
+    noTripStarted: "Trip shuru nahi hui",
+    startTripBeforeWorkflow: "Kaam se pehle trip shuru karein.",
+    noTaskAssigned: "Koi kaam nahi mila",
+    taskNotAssignedMessage: "Abhi koi kaam assign nahi hai. Thodi der rukein.",
+    permissionRequired: "Permission chahiye",
+    cameraPermissionMessage: "Photo ke liye camera allow karein.",
+    okay: "Theek hai",
+    missingInformation: "Jaankari adhoori hai",
+    enterStartKmAndPhoto: "Start KM daalein aur odometer ki photo lein",
+    enterEndKmAndPhoto: "End KM daalein aur odometer ki photo lein",
+
+    tripStarted: "Trip shuru ho gayi",
+    tripStartedMessage: "Trip aur live tracking chalu ho gayi!",
+    tripCompleted: "Trip poori hui",
+    distanceCovered: "Total distance: {distance} KM",
+    trackingStoppedMessage: "Tracking band ho gayi. Badhiya kaam!",
+    error: "Error",
+    failedToStartTrip: "Trip shuru nahi hui",
+    failedToEndTrip: "Trip khatam nahi hui",
+    networkError: "Network error. Dobara try karein.",
+
+    assignedRoute: "Aapka Route",
+    totalDistance: "Total distance",
+    estimatedDuration: "Andaaza time",
+    totalStops: "Total stops",
+    hours: "ghante",
+    km: "km",
+    noActiveTrip: "Koi active trip nahi hai",
+    refreshOrWait: "Refresh ke liye neeche kheenchein ya kaam aane ka intezaar karein.",
+
+    currentActiveTask: "Abhi ka kaam",
+    pickup: "Pickup",
+    delivery: "Delivery",
+    delayed: "Late",
+    completed: "Ho gaya",
+    estimated: "Andaaza",
+    collect: "Collect karein",
+    pickupSlot: "Pickup time",
+    deliverySlot: "Delivery time",
+    navigate: "Rasta dekhein",
+    viewDetails: "Details dekhein",
+    startWorkflow: "Kaam shuru karein",
+    stopLocationAddress: "Stop #{index} ka address",
+
+    endOdometerTrip: "Trip khatam karein",
+    startOdometerTripTitle: "Trip shuru karein",
+    recordFinalReading: "Aakhri odometer reading daalein",
+    recordStartingReading: "Shuruaati odometer reading daalein",
+    odometerReading: "Odometer Reading (KM)",
+    enterEndingKm: "End KM daalein",
+    enterStartingKm: "Start KM daalein",
+    odometerPhoto: "Odometer photo",
+    compressing: "Photo chhoti ho rahi hai...",
+    compressed: "Photo ready",
+    retakePhoto: "Photo dobara lein",
+    captureOdometer: "Odometer photo lein",
+    captureOdometerDescription: "Odometer ki saaf photo lein",
+    cancel: "Cancel",
+    processing: "Ho raha hai...",
+    endTripAndStopTracking: "Trip khatam karein",
+    startTripAndTrackLocation: "Trip shuru karein",
+  },
+  help: {
+    title: "Help Center",
+    subtitle: "Kaise madad karein?",
+    tripIssues: "Trip aur Shift problem",
+    orderIssues: "Order aur Delivery problem",
+    paymentIssues: "Payment aur Kamaai",
+  },
+
+  helpDesk: {
+    title: "Help Desk",
+    subtitle: "Hum madad ke liye hain.",
+    needAssistance: "Madad chahiye?",
+    supportReady: "Support team taiyaar hai.",
+    supportAssistance: "Madad available hai",
+    quickSupport: "Turant madad",
+    callSupport: "Support ko call karein",
+    talkToTeam: "Team se baat karein",
+    emailSupport: "Email se madad",
+    sendEmail: "Email bhejein",
+    loadingNumber: "Number load ho raha hai...",
+    helplineUnavailableTitle: "Number available nahi hai",
+    helplineUnavailableMessage:
+      "Helpline number load nahi hua. Internet check karein ya email karein.",
+    dialerUnavailableTitle: "Dialer nahi khula",
+    dialerUnavailableMessage: "Apne phone se {number} par call karein.",
+    browseTopics: "Topics dekhein",
+    faqTitle: "Aam sawaal",
+    stillNeedHelp: "Aur madad chahiye?",
+    contactFurther: "Support team se baat karein.",
+    contactSupport: "Support se baat karein",
+    topics: {
+      tripShiftTitle: "Trip aur Shift problem",
+      tripShiftSubtitle: "Trip shuru ya khatam karna",
+      orderDeliveryTitle: "Order aur Delivery problem",
+      orderDeliverySubtitle: "Pickup ya delivery mein dikkat",
+      paymentEarningsTitle: "Payment aur Kamaai",
+      paymentEarningsSubtitle: "Payment aur incentive",
+      appTechnicalTitle: "App problem",
+      appTechnicalSubtitle: "App error, GPS ya tracking",
+      accountProfileTitle: "Account aur Profile",
+      accountProfileSubtitle: "Apni jaankari badlein",
+    },
+    faqs: {
+      tripQuestion: "Trip shuru nahi ho rahi, kya karun?",
+      tripAnswer: "Start KM aur odometer photo check karein. Location aur internet on rakhein. Phir bhi na ho to support ko call karein.",
+      ordersQuestion: "Orders nahi dikh rahe, kya karun?",
+      ordersAnswer: "Internet check karein aur Kaam screen refresh karein. Phir bhi na dikhe to support ko batayein.",
+      gpsQuestion: "GPS tracking band ho gayi, kya karun?",
+      gpsAnswer: "Location permission aur background location allow karein. Battery optimization band rakhein.",
+      paymentQuestion: "Payment problem kaise batayein?",
+      paymentAnswer: "Apni rider details, order info aur payment details ke saath support ko batayein.",
+    },
+  },
+
+  navigation: {
+    home: "Home",
+    tasks: "Kaam",
+    helpDesk: "Help",
+    profile: "Profile",
+  },
+  notifications: {
+    title: "Notifications",
+    emptyTitle: "Koi notification nahi",
+    emptyMessage: "Naye pickup/delivery update yahan dikhenge",
+  },
+  pickup: {
+    noPickups: "Koi pickup nahi hai",
+    noPickupsDescription: "Saare pickup ho gaye. Naye yahan dikhenge.",
+
+    assignedPickups: "Aapke Pickups",
+    noPendingPickups: "Koi pending pickup nahi",
+    noPendingPickupsDescription: "Saare pending pickup ho gaye.",
+
+    delayed: "Late",
+    customer: "Customer",
+    addressNotAvailable: "Address nahi hai",
+    slot: "Time slot",
+
+    completedPickups: "Ho chuke Pickups",
+    completed: "Ho gaya",
+  },
+  pickupWorkflow: {
+    title: "Pickup",
+    pickupDetails: "Pickup details",
+    completed: "Pickup ho gaya ✓",
+    readOnlyMessage: "Pickup ho chuka hai. Sirf dekh sakte hain.",
+
+    scheduledSlot: "Pickup time",
+    delayed: "Late",
+    originalSlot: "Pehle ka time",
+    revised: "Naya time",
+    delayReason: "Late ka reason",
+
+    call: "Call",
+    whatsApp: "WhatsApp",
+    navigate: "Rasta dekhein",
+    reschedule: "Time badlein",
+    cancel: "Cancel",
+
+    captureItemPhotos: "1. Items ki photo lein",
+    openCamera: "Camera kholein",
+    noPhotos: "Abhi koi photo nahi",
+    photosReady: "{count} photo ready",
+    compressingPhoto: "Photo chhoti ho rahi hai...",
+
+    customerItems: "Customer ke items",
+    show: "Dikhayein",
+    hide: "Chhupayein",
+    tapCustomerItem: "Photo lene ke liye item par tap karein:",
+
+    quantity: "Quantity",
+    added: "Add ho gaya",
+    add: "Add",
+
+    selectItem: "Item chunein",
+    searchItem: "Item dhundhein (jaise shoes)",
+    loadingItems: "Items load ho rahe hain...",
+    noItemsFound: "Item nahi mila.",
+    addItem: "Item add karein",
+
+    services: {
+      laundry: "Laundry",
+      shoeSpa: "Shoe Spa",
+      dryClean: "Dry Clean",
+      leatherItems: "Leather Items",
     },
 
-    },
-    alert: {
-      success: "सफल",
-      error: "त्रुटि",
-      warning: "चेतावनी",
-      information: "जानकारी",
-      confirmation: "पुष्टि",
-      ok: "ठीक है",
-    },
-    common: {
-      home: "होम",
-      cancel: "रद्द करें",
-      submit: "जमा करें",
-      back: "वापस",
-      loading: "लोड हो रहा है...",
-    },
-    dashboard: {
-      hello: "नमस्ते",
-      rider: "राइडर",
-      morning: "सुबह",
-      afternoon: "दोपहर",
-      evening: "शाम",
-      night: "रात",
-      readyToManageTasks: "अपने सक्रिय डिलीवरी कार्यों को संभालने के लिए तैयार रहें",
-      
-      odometerLocation: "ओडोमीटर और लोकेशन",
-      trackingActive: "ट्रैकिंग चालू है",
-      trackingOff: "ट्रैकिंग बंद है",
-      activeOdometerTrip: "सक्रिय ओडोमीटर ट्रिप",
-      startOdometerTrip: "ओडोमीटर ट्रिप शुरू करें",
-      startKm: "शुरुआती KM",
-      recorded: "दर्ज किया गया",
-      tapToEnd: "समाप्त करने के लिए टैप करें",
-      recordOdometerAndStartGps: "ओडोमीटर दर्ज करें और लाइव GPS शुरू करें",
-      endTrip: "ट्रिप समाप्त करें",
-      startTrip: "ट्रिप शुरू करें",
+    summary: "Summary",
+    itemCount: "{count} item",
+    noItemsAdded: "Koi item add nahi hua",
+    photoCount: "{count} photo",
 
-      gps: "GPS",
-      syncingLocation: "लोकेशन सिंक हो रही है...",
-      gpsReady: "GPS तैयार है",
-      setup: "सेटअप",
-      noTripStarted: "अभी तक कोई ट्रिप शुरू नहीं हुई है",
-      startTripBeforeWorkflow:
-        "कार्य शुरू करने से पहले आपको अपनी ट्रिप शुरू करनी होगी।",
-      noTaskAssigned: "कोई कार्य असाइन नहीं किया गया",
-      taskNotAssignedMessage: "आपको अभी तक कोई कार्य असाइन नहीं किया गया है। कृपया कार्य असाइन होने तक प्रतीक्षा करें।",
-      permissionRequired: "अनुमति आवश्यक है",
-      cameraPermissionMessage: "ओडोमीटर की फोटो लेने के लिए कैमरा एक्सेस आवश्यक है।",
-      okay: "ठीक है",
-      missingInformation: "जानकारी अधूरी है",
-      enterStartKmAndPhoto: "कृपया शुरुआती KM दर्ज करें और ओडोमीटर की फोटो लें",
-      enterEndKmAndPhoto: "कृपया अंतिम KM दर्ज करें और ओडोमीटर की फोटो लें",
-    
-      tripStarted: "ट्रिप शुरू हो गई",
-      tripStartedMessage: "ओडोमीटर ट्रिप शुरू हो गई है और लाइव लोकेशन ट्रैकिंग चालू हो गई है!",
-      tripCompleted: "ट्रिप पूरी हो गई",
-      distanceCovered: "कुल दूरी: {distance} KM",
-      trackingStoppedMessage: "लाइव लोकेशन ट्रैकिंग बंद कर दी गई है। बहुत अच्छा काम!",
-      error: "त्रुटि",
-      failedToStartTrip: "ट्रिप शुरू करने में विफल",
-      failedToEndTrip: "ट्रिप समाप्त करने में विफल",
-      networkError: "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।",
-    
-      assignedRoute: "असाइन किया गया रूट",
-      totalDistance: "कुल दूरी",
-      estimatedDuration: "अनुमानित समय",
-      totalStops: "कुल स्टॉप",
-      hours: "घंटे",
-      km: "किमी",
-      noActiveTrip: "कोई सक्रिय ट्रिप असाइन नहीं है",
-      refreshOrWait: "रिफ्रेश करने के लिए नीचे खींचें या डिस्पैचर द्वारा कार्य असाइन होने की प्रतीक्षा करें।",
-    
-      currentActiveTask: "वर्तमान सक्रिय कार्य",
-      pickup: "पिकअप",
-      delivery: "डिलीवरी",
-      delayed: "देरी हुई",
-      completed: "पूरा हुआ",
-      estimated: "अनुमानित",
-      collect: "प्राप्त करें",
-      pickupSlot: "पिकअप समय",
-      deliverySlot: "डिलीवरी समय",
-      navigate: "रास्ता देखें",
-      viewDetails: "विवरण देखें",
-      startWorkflow: "कार्य शुरू करें",
-      stopLocationAddress: "स्टॉप #{index} का पता",
-    
-      endOdometerTrip: "ओडोमीटर ट्रिप समाप्त करें",
-      startOdometerTripTitle: "ओडोमीटर ट्रिप शुरू करें",
-      recordFinalReading: "अंतिम ओडोमीटर रीडिंग दर्ज करें और लोकेशन ट्रैकिंग बंद करें",
-      recordStartingReading: "शुरुआती ओडोमीटर रीडिंग दर्ज करें और लोकेशन ट्रैकिंग शुरू करें",
-      odometerReading: "ओडोमीटर रीडिंग (KM)",
-      enterEndingKm: "अंतिम KM दर्ज करें",
-      enterStartingKm: "शुरुआती KM दर्ज करें",
-      odometerPhoto: "ओडोमीटर की फोटो",
-      compressing: "फोटो कंप्रेस हो रही है...",
-      compressed: "कंप्रेस की गई",
-      retakePhoto: "दोबारा फोटो लें",
-      captureOdometer: "ओडोमीटर की फोटो लें",
-      captureOdometerDescription: "अपने ओडोमीटर की स्पष्ट फोटो लें",
-      cancel: "रद्द करें",
-      processing: "प्रोसेस हो रहा है...",
-      endTripAndStopTracking: "ट्रिप समाप्त करें और ट्रैकिंग बंद करें",
-      startTripAndTrackLocation: "ट्रिप शुरू करें और लोकेशन ट्रैक करें",
+    voiceInstructions: "Voice note",
+    noVoiceNote: "Voice note nahi hai",
+    optionalVoiceNote: "Team ke liye message (optional).",
+    recordedDuration: "{duration} record hua",
+
+    totalItems: "Total items",
+    uploading: "Upload ho raha hai...",
+    completePickup: "Pickup poora karein",
+
+    captureItems: "Items ki photo lein",
+    cameraPermissionRequired: "Camera permission chahiye.",
+    confirmPhotos: "Photos confirm karein",
+    confirmPhotosCount: "Photos confirm karein ({count})",
+
+    confirmCompleteTask: "Kaam poora karein? Wapas nahi hoga.",
+    completeTask: "Kaam poora karein",
+
+    cancelPickup: "Pickup cancel karein",
+    cancelReasonPlaceholder: "Reason likhein ya voice bolein",
+    recording: "Record ho raha hai...",
+    voiceRecorded: "Voice record ho gayi",
+    cancelReasonRequired: "Cancel ke liye reason likhein ya voice record karein.",
+    close: "Band karein",
+    cancelling: "Cancel ho raha hai...",
+    confirmCancel: "Cancel confirm karein",
+    confirm: "Confirm",
+
+    whatsAppMessage:
+      "Namaste, main pickup rider hoon. Laundry lene pahunch gaya hoon.",
+
+    rescheduleConfirmTitle: "Time badlein?",
+    rescheduleConfirmMessage: "Pickup ka time {date} karein?",
+    rescheduleConfirmFallback: "Pickup ka time badlein?",
+    alerts: {
+      locationNeeded: "Location chahiye",
+      enableLocation: "Pickup ke liye location chalu karein.",
+      locationUnavailable: "Location nahi mili",
+      locationFetchFailed: "Location nahi mili. Location on karke dobara try karein.",
+
+      success: "Ho gaya",
+      error: "Error",
+      permissionRequired: "Permission chahiye",
+      microphonePermission: "Microphone permission chahiye.",
+      cameraPermission: "Camera permission chahiye.",
+
+      recordingFailed: "Recording nahi hui",
+      couldNotStartRecording: "Recording shuru nahi hui.",
+      couldNotFinishRecording: "Recording poori nahi hui.",
+      stopRecordingFailed: "Recording band nahi hui",
+
+      playbackError: "Playback error",
+      unablePlayback: "Recording chal nahi payi.",
+      unablePlayVoice: "Voice note nahi chala.",
+
+      missingOrderId: "Order ID nahi hai",
+      userInfoMissing: "User info nahi mili. Dobara login karein.",
+      pickupCancelled: "Pickup cancel ho gaya",
+      requestTimeout: "Time khatam ho gaya. Internet check karein.",
+
+      captureFailed: "Photo nahi li ja saki",
+      fileLoadFailed: "File load nahi hui",
+
+      selectItem: "Item chunein",
+      chooseItem: "In photos ke liye item chunein.",
+      capturePhotos: "Photos lein",
+      takePhotoFirst: "Pehle ek photo lein.",
+
+      noItems: "Koi item nahi",
+      captureOneItem: "Pickup se pehle kam se kam ek item ki photo lein.",
+
+      locationNotReady: "Location ready nahi hai",
+      locationStillUnavailable: "Location on karein aur thodi der rukein.",
+
+      tripNotStarted: "Trip shuru nahi hui 🛑",
+      startTripFirst: "Trip shuru kiye bina pickup nahi ho sakta. Dashboard par Start KM daalein.",
+      startTripNow: "Trip shuru karein",
+
+      confirmCompleteTask: "Kaam poora karein? Wapas nahi hoga.",
+      completeTask: "Kaam poora karein",
+      cancel: "Cancel",
+      confirm: "Confirm",
+
+      uploadFailed: "Upload nahi hua",
+      pickupCompleted: "Pickup poora ho gaya.",
+      rescheduled: "Pickup ka time badal gaya",
+
+      failedToLoad: "Pickup load nahi hua",
+      failedToLoadCatalog: "Items load nahi hue",
+      failedToReschedule: "Time nahi badla",
+      failedToCancel: "Pickup cancel nahi hua",
     },
-   help: {
-      title: "सहायता केंद्र",
-      subtitle: "हम आपकी कैसे मदद कर सकते हैं?",
-      tripIssues: "ट्रिप और शिफ्ट से जुड़ी समस्याएँ",
-      orderIssues: "ऑर्डर और डिलीवरी से जुड़ी समस्याएँ",
-      paymentIssues: "भुगतान और कमाई",
+  },
+  riderProfile: {
+    riderUser: "Rider",
+    assignedPlant: "Aapka Plant",
+    defaultPlant: "Delhi Central",
+
+    totalOrders: "Total orders",
+    onTimeDelivery: "Time par delivery",
+    riderRating: "Rating",
+
+    walletPayouts: "Wallet aur Payouts",
+    notifications: "Notifications",
+    appSettings: "App Settings",
+
+    logoutAccount: "Logout karein",
+    logoutTitle: "Logout",
+    logoutMessage: "Logout karna hai?",
+    logout: "Logout",
+    cancel: "Cancel",
+  },
+  trackingSetup: {
+    title: "Tracking Setup",
+    heroTitle: "Live location chalu rakhein",
+    heroSubtitle: "Background mein location ke liye yeh settings on karein.",
+    prepareTracking: "Phone taiyaar karein",
+
+    deviceCheck: "Phone check",
+    refresh: "Refresh",
+    locationAccess: "Location access",
+    locationAccessSubtitle: "App location le sakta hai.",
+    backgroundLocation: "Background location",
+    backgroundLocationSubtitle: "Screen band mein bhi location chalegi.",
+    notifications: "Notification",
+    notificationsSubtitle: "Tracking notification dikhta rahega.",
+    trackingService: "Tracking service",
+    trackingServiceSubtitle: "Live location chalu hai.",
+    batteryExemption: "Battery optimization",
+    batteryExemptionSubtitle: "Battery setting khuli hui hai.",
+    ok: "Theek hai",
+    needsWork: "Dhyan dein",
+
+    quickSettings: "Zaroori settings",
+    displayOverlay: "Dusre apps ke upar dikhayein",
+    displayOverlaySubtitle: "Dusre apps mein bhi tracking window allow karein.",
+    appInfo: "App info kholein",
+    appInfoSubtitle: "Notification aur background activity on karein.",
+    batterySettings: "Battery settings kholein",
+    batterySettingsSubtitle: "App ko Unrestricted par set karein.",
+    locationSettings: "Location settings kholein",
+    locationSettingsSubtitle: "GPS aur location on rakhein.",
+    allSettings: "Saari settings",
+    allSettingsSubtitle: "Phone ki system settings kholein.",
+
+    preferences: "Tracking preferences",
+    updateInterval: "Update gap",
+    movementSensitivity: "Movement sensitivity",
+    savePreferences: "Save karein",
+
+    whyThisMatters: "Yeh kyun zaroori hai",
+    whyThisMattersText:
+      "Screen band hone par Android tracking rok sakta hai. Isliye battery chhoot aur Auto-start allow karein.",
+    goToDashboard: "Dashboard par jaayein",
+
+    alerts: {
+      locationPermissionTitle: "Location permission chahiye",
+      locationPermissionMessage: "Background location ke liye permission dein.",
+      backgroundPermissionTitle: "Background permission chahiye",
+      backgroundPermissionMessage: "Location ko 'Hamesha allow' karein, phir wapas aayein.",
+      batterySettingsTitle: "Battery settings",
+      batterySettingsMessage: "App ko Unrestricted karein aur Auto-start allow karein.",
+      trackingNotStartedTitle: "Tracking shuru nahi hui",
+      trackingNotStartedMessage: "Settings ke baad Dashboard par Start Location Sharing dabayein.",
+      readyTitle: "Ready hai",
+      readyMessage: "Phone live location ke liye taiyaar hai.",
+      savedTitle: "Save ho gaya",
+      savedMessage: "Preferences update ho gayi.",
     },
-    
-    helpDesk: {
-      title: "हेल्प डेस्क",
-      subtitle: "हम आपकी सहायता के लिए यहाँ हैं।",
-      needAssistance: "क्या आपको सहायता चाहिए?",
-      supportReady: "हमारी सपोर्ट टीम आपकी मदद के लिए तैयार है।",
-      supportAssistance: "सहायता उपलब्ध है",
-      quickSupport: "त्वरित सहायता",
-      callSupport: "सपोर्ट को कॉल करें",
-      talkToTeam: "हमारी टीम से बात करें",
-      emailSupport: "ईमेल सहायता",
-      sendEmail: "हमें ईमेल भेजें",
-      loadingNumber: "MSG91 नंबर लोड हो रहा है...",
-      helplineUnavailableTitle: "सपोर्ट नंबर उपलब्ध नहीं है",
-      helplineUnavailableMessage:
-        "अभी MSG91 हेल्पलाइन नंबर लोड नहीं हो सका। कृपया इंटरनेट कनेक्शन जाँचें या ईमेल सहायता का उपयोग करें।",
-      dialerUnavailableTitle: "डायलर उपलब्ध नहीं है",
-      dialerUnavailableMessage: "कृपया अपने फोन से {number} पर कॉल करें।",
-      browseTopics: "सहायता विषय देखें",
-      faqTitle: "अक्सर पूछे जाने वाले प्रश्न",
-      stillNeedHelp: "क्या आपको अभी भी मदद चाहिए?",
-      contactFurther: "अधिक सहायता के लिए हमारी सपोर्ट टीम से संपर्क करें।",
-      contactSupport: "सपोर्ट से संपर्क करें",
-      topics: {
-        tripShiftTitle: "ट्रिप और शिफ्ट संबंधी समस्याएँ",
-        tripShiftSubtitle: "अपनी दैनिक ट्रिप शुरू या समाप्त करना",
-        orderDeliveryTitle: "ऑर्डर और डिलीवरी संबंधी समस्याएँ",
-        orderDeliverySubtitle: "पिकअप या डिलीवरी में समस्याएँ",
-        paymentEarningsTitle: "भुगतान और कमाई",
-        paymentEarningsSubtitle: "भुगतान, प्रोत्साहन और कमाई",
-        appTechnicalTitle: "ऐप और तकनीकी समस्याएँ",
-        appTechnicalSubtitle: "ऐप त्रुटियाँ, GPS या ट्रैकिंग समस्याएँ",
-        accountProfileTitle: "खाता और प्रोफ़ाइल",
-        accountProfileSubtitle: "अपनी व्यक्तिगत जानकारी अपडेट करें",
-      },
-      faqs: {
-        tripQuestion: "अगर मेरी ट्रिप शुरू नहीं हो रही है, तो मुझे क्या करना चाहिए?",
-        tripAnswer: "सुनिश्चित करें कि शुरुआती ओडोमीटर रीडिंग सही दर्ज की गई है और आवश्यक ओडोमीटर फोटो अपलोड की गई है। लोकेशन अनुमति और इंटरनेट कनेक्शन जाँचें। समस्या बनी रहने पर सपोर्ट से संपर्क करें।",
-        ordersQuestion: "अगर मुझे असाइन किए गए ऑर्डर दिखाई नहीं दे रहे हैं, तो क्या करूँ?",
-        ordersAnswer: "अपना इंटरनेट कनेक्शन जाँचें और Tasks स्क्रीन को रिफ्रेश करें। यदि असाइन किए गए ऑर्डर फिर भी दिखाई नहीं देते हैं, तो सपोर्ट टीम से संपर्क करें।",
-        gpsQuestion: "अगर GPS ट्रैकिंग बंद हो जाए, तो मुझे क्या करना चाहिए?",
-        gpsAnswer: "लोकेशन अनुमति चालू करें, बैकग्राउंड लोकेशन एक्सेस दें और सुनिश्चित करें कि बैटरी ऑप्टिमाइज़ेशन ऐप को प्रतिबंधित नहीं कर रहा है।",
-        paymentQuestion: "भुगतान संबंधी समस्या की रिपोर्ट कैसे करूँ?",
-        paymentAnswer: "अपने राइडर विवरण, संबंधित ऑर्डर जानकारी और भुगतान विवरण के साथ सपोर्ट टीम से संपर्क करें।",
-      },
+  },
+  tasks: {
+    totalStops: "Total stops",
+    distance: "Distance",
+    estimatedTime: "Andaaza time",
+
+    currentTask: "Abhi ka kaam",
+    delayed: "Late",
+    estimated: "Andaaza :",
+    collect: "Collect karein :",
+    pickupSlot: "Pickup time:",
+    deliverySlot: "Delivery time:",
+    startWorkflow: "Kaam shuru karein",
+
+    remainingRouteTasks: "Baaki kaam",
+    slot: "Time:",
+    stopLocationAddress: "Stop #{index} location",
+    stopAddress: "Stop #{index} address",
+    showFewerTasks: "Kam dikhayein",
+    viewAllRemainingTasks: "Saare kaam dekhein ({count})",
+
+    allRouteTasksCompleted: "Saare kaam ho gaye 🎉",
+    allTasksCompletedMessage: "Aapne {count} pickup/delivery poori kar li hain.",
+
+    completedTasks: "Ho chuke kaam ({count})",
+    completed: "Ho gaya",
+
+    noTasksAssigned: "Koi kaam nahi hai",
+    noTasksMessage: "Abhi koi kaam nahi hai. Refresh ke liye neeche kheenchein.",
+    refreshTasks: "Refresh karein",
+  },
+  wallet: {
+    withdrawFunds: "Paise nikaalein",
+    availableBalance: "Available balance",
+    earningsSafe: "Aapki kamaai surakshit hai",
+    todayEarnings: "Aaj ki kamaai",
+    averageEarnings: "Har order par average: ₹30",
+    minimumWithdrawalNotice: "Minimum nikaasi ₹5,000 hai",
+    withdrawAmount: "₹2,450.00 nikaalein",
+    earningHistory: "Kamaai history",
+    withdrawalHistory: "Nikaasi history",
+    balance: "Balance",
+    minimumWithdrawalTitle: "Minimum nikaasi",
+    minimumWithdrawalMessage:
+      "Minimum nikaasi ₹5,000 hai. Aapka balance ₹2,450.00 hai.",
+    ok: "Theek hai",
+
+    transactions: {
+      bankWithdrawal: "Bank withdrawal",
+      orderDeliveryCommission: "Delivery commission",
+      weeklyBonusIncentive: "Weekly bonus",
     },
 
-    navigation: {
-      home: "होम",
-      tasks: "कार्य",
-      helpDesk: "सहायता केंद्र",
-      profile: "प्रोफ़ाइल",
+    dates: {
+      jun7: "7 June, 2026",
+      may31: "31 May, 2026",
+      may26: "26 May, 2026",
+      todayTime: "Aaj, 02:45 PM",
+      yesterdayTime: "Kal, 06:00 PM",
     },
-    notifications: {
-      title: "सूचनाएं",
-      emptyTitle: "अभी कोई सूचना नहीं है",
-      emptyMessage: "पिकअप या डिलीवरी से जुड़ी नई सूचनाएं यहां दिखाई देंगी",
-    },
-    pickup: {
-      noPickups: "अभी कोई पिकअप नहीं है",
-      noPickupsDescription:
-        "आपके सभी पिकअप पूरे हो चुके हैं। नए पिकअप असाइन होने पर यहाँ दिखाई देंगे।",
-    
-      assignedPickups: "असाइन किए गए पिकअप",
-      noPendingPickups: "कोई पेंडिंग पिकअप नहीं है",
-      noPendingPickupsDescription:
-        "आपके सभी पेंडिंग पिकअप पूरे हो चुके हैं।",
-    
-      delayed: "देरी हुई",
-      customer: "ग्राहक",
-      addressNotAvailable: "पता उपलब्ध नहीं है",
-      slot: "समय स्लॉट",
-    
-      completedPickups: "पूरे किए गए पिकअप",
-      completed: "पूरा हुआ",
-    },
-    pickupWorkflow: {
-      title: "पिकअप",
-      pickupDetails: "पिकअप विवरण",
-      completed: "पिकअप पूरा हुआ ✓",
-      readOnlyMessage:
-        "यह पिकअप प्रोसेस हो चुका है। आइटम और विवरण केवल देखने के लिए उपलब्ध हैं।",
-    
-      scheduledSlot: "निर्धारित पिकअप समय",
-      delayed: "देरी हुई",
-      originalSlot: "मूल समय",
-      revised: "संशोधित समय",
-      delayReason: "देरी का कारण",
-    
-      call: "कॉल करें",
-      whatsApp: "व्हाट्सएप",
-      navigate: "नेविगेट करें",
-      reschedule: "समय बदलें",
-      cancel: "रद्द करें",
-    
-      captureItemPhotos: "1. आइटम की फोटो लें",
-      openCamera: "कैमरा खोलें",
-      noPhotos: "अभी तक कोई फोटो नहीं ली गई",
-      photosReady: "{count} फोटो तैयार हैं",
-      compressingPhoto: "फोटो कंप्रेस हो रही है...",
-    
-      customerItems: "ग्राहक के आइटम",
-      show: "दिखाएँ",
-      hide: "छिपाएँ",
-      tapCustomerItem:
-        "फोटो लेने और पिकअप में जोड़ने के लिए नीचे किसी भी आइटम पर टैप करें:",
-    
-      quantity: "मात्रा",
-      added: "जोड़ा गया",
-      add: "जोड़ें",
-    
-      selectItem: "आइटम चुनें",
-      searchItem: "आइटम खोजें (जैसे जूते)",
-      loadingItems: "आइटम लोड हो रहे हैं...",
-      noItemsFound: "कोई आइटम नहीं मिला।",
-      addItem: "आइटम जोड़ें",
-    
-      services: {
-        laundry: "लॉन्ड्री",
-        shoeSpa: "शू स्पा",
-        dryClean: "ड्राई क्लीन",
-        leatherItems: "लेदर आइटम",
+  },
+  msg91Call: {
+    title: "MSG91 Masked Call",
+    pickupTask: "Pickup kaam",
+    deliveryTask: "Delivery kaam",
+    customerTask: "Customer kaam",
+    customerLabel: "Customer",
+    customerFallback: "Customer",
+    protectedViaMsg91: "MSG91 se surakshit",
+    msg91NumberLabel: "MSG91 number",
+    defaultCallerName: "DryDash MSG91 Number",
+    yourReceivingPhoneLabel: "Aapka phone number",
+    change: "Badlein",
+    notSet: "Set nahi hai",
+    phonePlaceholder: "10 digit mobile number",
+    howItWorks:
+      "MSG91 pehle {callerId} se aapko call karega. Call uthayein, aap customer se jud jayenge. Aapka number chhupa rahega.",
+    checkingMsg91: "Check ho raha hai...",
+    connectingMsg91: "Connect ho raha hai...",
+    connectingHint: "Call aayegi. Phone ready rakhein.",
+    processingCall: "Call ho rahi hai...",
+    callIdLabel: "ID:",
+    durationLabel: "Time:",
+    durationUnit: " second",
+    callViaMsg91: "Confirm aur Call karein",
+    callAgainViaMsg91: "Dobara call karein",
+    cancel: "Cancel",
+    confirmPromptTitle: "Call Confirm Karein",
+    confirmPromptMessage:
+      "Kya aap abhi {customer} ko MSG91 se call karna chahte hain?",
+    fallbackDirectCall: "Seedha call karein",
+    recentCallsTitle: "Haal ki calls",
+    invalidRiderPhoneError: "Apna sahi 10 digit number daalein.",
+    missingConfigError: "MSG91 voice set nahi hai ({details}).",
+    couldNotStartError: "Call shuru nahi hui.",
+    failedInitiateError: "Call shuru nahi hui. Dobara try karein.",
+    statuses: {
+      initiated: {
+        label: "Call shuru ho rahi hai",
+        hint: "Request ja rahi hai...",
       },
-    
-      summary: "सारांश",
-      itemCount: "{count} आइटम",
-      noItemsAdded: "कोई आइटम नहीं जोड़ा गया",
-      photoCount: "{count} फोटो",
-    
-      voiceInstructions: "वॉइस निर्देश",
-      noVoiceNote: "कोई वॉइस नोट नहीं",
-      optionalVoiceNote: "प्रोसेसिंग टीम के लिए वैकल्पिक संदेश।",
-      recordedDuration: "{duration} रिकॉर्ड किया गया",
-    
-      totalItems: "कुल आइटम",
-      uploading: "अपलोड हो रहा है...",
-      completePickup: "पिकअप पूरा करें",
-    
-      captureItems: "आइटम की फोटो लें",
-      cameraPermissionRequired: "कैमरा अनुमति आवश्यक है।",
-      confirmPhotos: "फोटो कन्फर्म करें",
-      confirmPhotosCount: "फोटो कन्फर्म करें ({count})",
-    
-      confirmCompleteTask: "क्या आप वाकई इस टास्क को पूरा करना चाहते हैं? इस कार्रवाई को वापस नहीं किया जा सकता।",
-      completeTask: "टास्क पूरा करें",
-      
-      cancelPickup: "पिकअप रद्द करें",
-      cancelReasonPlaceholder:
-        "कारण लिखें या वॉइस रिकॉर्ड करें (एक आवश्यक है)",
-      recording: "रिकॉर्डिंग हो रही है...",
-      voiceRecorded: "वॉइस रिकॉर्ड हो गई",
-      cancelReasonRequired:
-        "पिकअप रद्द करने के लिए नोट लिखें या वॉइस मैसेज रिकॉर्ड करें।",
-      close: "बंद करें",
-      cancelling: "रद्द किया जा रहा है...",
-      confirmCancel: "रद्द करने की पुष्टि करें",
-      confirm: "पुष्टि करें",
-    
-      whatsAppMessage:
-        "नमस्ते, मैं आपका पिकअप राइडर हूँ। मैं आपकी लॉन्ड्री लेने के लिए पहुँच गया हूँ।",
-    
-      rescheduleConfirmTitle: "पिकअप का समय बदलने की पुष्टि करें?",
-      rescheduleConfirmMessage:
-        "क्या आप वाकई इस पिकअप का समय {date} करना चाहते हैं?",
-      rescheduleConfirmFallback:
-        "क्या आप वाकई इस पिकअप का समय बदलना चाहते हैं?",
-        alerts: {
-          locationNeeded: "लोकेशन आवश्यक है",
-          enableLocation:
-            "पिकअप पूरा करने के लिए कृपया लोकेशन चालू करें ताकि आपकी वर्तमान स्थिति का उपयोग किया जा सके।",
-          locationUnavailable: "लोकेशन उपलब्ध नहीं है",
-          locationFetchFailed:
-            "बैकग्राउंड में लोकेशन प्राप्त नहीं हो सकी। कृपया लोकेशन चालू करके दोबारा प्रयास करें।",
-        
-          success: "सफल",
-          error: "त्रुटि",
-          permissionRequired: "अनुमति आवश्यक है",
-          microphonePermission: "माइक्रोफोन की अनुमति आवश्यक है।",
-          cameraPermission: "कैमरा की अनुमति आवश्यक है।",
-        
-          recordingFailed: "रिकॉर्डिंग विफल",
-          couldNotStartRecording: "रिकॉर्डिंग शुरू नहीं हो सकी।",
-          couldNotFinishRecording: "रिकॉर्डिंग पूरी नहीं हो सकी।",
-          stopRecordingFailed: "रिकॉर्डिंग बंद नहीं हो सकी",
-        
-          playbackError: "प्लेबैक त्रुटि",
-          unablePlayback: "रिकॉर्डिंग चलाने या रोकने में असमर्थ।",
-          unablePlayVoice: "वॉइस नोट चलाने में असमर्थ।",
-        
-          missingOrderId: "ऑर्डर आईडी उपलब्ध नहीं है",
-          userInfoMissing:
-            "यूज़र की जानकारी उपलब्ध नहीं है। कृपया दोबारा लॉग इन करें।",
-          pickupCancelled: "पिकअप रद्द कर दिया गया",
-          requestTimeout:
-            "रिक्वेस्ट का समय समाप्त हो गया। कृपया अपना इंटरनेट कनेक्शन जाँचें।",
-        
-          captureFailed: "फोटो लेने में विफल",
-          fileLoadFailed: "फाइल लोड नहीं हो सकी",
-        
-          selectItem: "आइटम चुनें",
-          chooseItem: "इन फोटो के लिए एक आइटम चुनें।",
-          capturePhotos: "फोटो लें",
-          takePhotoFirst: "कृपया पहले कम से कम एक फोटो लें।",
-        
-          noItems: "कोई आइटम नहीं",
-          captureOneItem:
-            "पिकअप पूरा करने से पहले कम से कम एक आइटम की फोटो लें।",
-        
-          locationNotReady: "लोकेशन तैयार नहीं है",
-          locationStillUnavailable:
-            "लोकेशन अभी उपलब्ध नहीं है। कृपया इसे चालू करें और पिकअप पूरा करने से पहले कुछ देर प्रतीक्षा करें।",
-        
-          tripNotStarted: "ट्रिप / शिफ्ट शुरू नहीं हुई है 🛑",
-          startTripFirst:
-            "आज की ट्रिप शुरू किए बिना आप पिकअप पूरा नहीं कर सकते। कृपया डैशबोर्ड पर जाकर शुरुआती ओडोमीटर रीडिंग दर्ज करें।",
-          startTripNow: "अभी ट्रिप शुरू करें",
-        
-          confirmCompleteTask:
-            "क्या आप वाकई इस टास्क को पूरा करना चाहते हैं? इस कार्रवाई को वापस नहीं किया जा सकता।",
-          completeTask: "टास्क पूरा करें",
-          cancel: "रद्द करें",
-          confirm: "पुष्टि करें",
-        
-          uploadFailed: "अपलोड विफल",
-          pickupCompleted: "पिकअप सफलतापूर्वक पूरा हुआ।",
-          rescheduled: "पिकअप का समय सफलतापूर्वक बदल दिया गया",
-        
-          failedToLoad: "पिकअप लोड नहीं हो सका",
-          failedToLoadCatalog: "आइटम लोड नहीं हो सके",
-          failedToReschedule: "पिकअप का समय बदलने में विफल",
-          failedToCancel: "पिकअप रद्द करने में विफल",
-        },
+      queued: {
+        label: "Aapko call aa rahi hai",
+        hint: "Aane wali call uthayein, customer se jud jayenge.",
+      },
+      ringing: {
+        label: "Ghanti baj rahi hai",
+        hint: "Line par bane rahein.",
+      },
+      in_progress: {
+        label: "Call jud gayi",
+        hint: "Aap customer se jude hain.",
+      },
+      completed: {
+        label: "Call poori hui",
+        hint: "Call khatam aur record ho gayi.",
+      },
+      busy: {
+        label: "Busy",
+        hint: "Line busy thi. Dobara call karein.",
+      },
+      no_answer: {
+        label: "Jawab nahi mila",
+        hint: "Kisi ne call nahi uthayi. Dobara try karein.",
+      },
+      failed: {
+        label: "Fail ho gayi",
+        hint: "Call nahi jud payi.",
+      },
+      cancelled: {
+        label: "Cancel",
+        hint: "Call cancel ho gayi.",
+      },
+    },
+  },
+};
 
-    },
-    riderProfile: {
-      riderUser: "राइडर यूज़र",
-      assignedPlant: "आवंटित प्लांट",
-      defaultPlant: "दिल्ली सेंट्रल",
-    
-      totalOrders: "कुल ऑर्डर",
-      onTimeDelivery: "समय पर डिलीवरी",
-      riderRating: "राइडर रेटिंग",
-    
-      walletPayouts: "वॉलेट और भुगतान",
-      notifications: "सूचनाएँ",
-      appSettings: "ऐप सेटिंग्स",
-    
-      logoutAccount: "अकाउंट से लॉग आउट करें",
-      logoutTitle: "लॉग आउट",
-      logoutMessage: "क्या आप वाकई लॉग आउट करना चाहते हैं?",
-      logout: "लॉग आउट",
-      cancel: "रद्द करें",
-    },
-    trackingSetup: {
-      title: "ट्रैकिंग सेटअप",
-      heroTitle: "लाइव लोकेशन चालू रखें",
-      heroSubtitle:
-        "यह स्क्रीन आपके फ़ोन की उन सेटिंग्स के बारे में बताती है जो बैकग्राउंड में लोकेशन शेयर करने के लिए ज़रूरी हैं।",
-      prepareTracking: "ट्रैकिंग के लिए डिवाइस तैयार करें",
-    
-      deviceCheck: "डिवाइस की जाँच",
-      refresh: "रिफ्रेश करें",
-      locationAccess: "लोकेशन एक्सेस",
-      locationAccessSubtitle: "ऐप इस फ़ोन की लोकेशन प्राप्त कर सकता है।",
-      backgroundLocation: "बैकग्राउंड लोकेशन",
-      backgroundLocationSubtitle:
-        "स्क्रीन बंद होने पर भी ऐप लोकेशन शेयर कर सकता है।",
-      notifications: "नोटिफिकेशन",
-      notificationsSubtitle:
-        "लाइव ट्रैकिंग का नोटिफिकेशन दिखाई देता रहेगा।",
-      trackingService: "ट्रैकिंग सर्विस",
-      trackingServiceSubtitle: "लाइव लोकेशन शेयरिंग अभी चालू है।",
-      batteryExemption: "बैटरी ऑप्टिमाइज़ेशन",
-      batteryExemptionSubtitle:
-        "आपने पहले ही बैटरी ऑप्टिमाइज़ेशन सेटिंग खोली है।",
-      ok: "ठीक है",
-      needsWork: "ध्यान दें",
-    
-      quickSettings: "फ़ोन की ज़रूरी सेटिंग्स",
-      displayOverlay: "अन्य ऐप्स के ऊपर दिखाएँ",
-      displayOverlaySubtitle:
-        "दूसरे ऐप्स इस्तेमाल करते समय फ्लोटिंग मिनी-विंडो ट्रैकिंग ओवरले की अनुमति दें।",
-      appInfo: "ऐप की जानकारी खोलें",
-      appInfoSubtitle:
-        "नोटिफिकेशन और बैकग्राउंड एक्टिविटी चालू करें और परमिशन जाँचें।",
-      batterySettings: "बैटरी सेटिंग्स खोलें",
-      batterySettingsSubtitle:
-        "इस ऐप को Unrestricted / Don't optimize पर सेट करें।",
-      locationSettings: "लोकेशन सेटिंग्स खोलें",
-      locationSettingsSubtitle:
-        "सुनिश्चित करें कि GPS और लोकेशन सर्विस चालू हैं।",
-      allSettings: "सभी सेटिंग्स खोलें",
-      allSettingsSubtitle: "ज़रूरत पड़ने पर फ़ोन की सिस्टम सेटिंग्स खोलें।",
-    
-      preferences: "ट्रैकिंग प्राथमिकताएँ",
-      updateInterval: "अपडेट का अंतराल",
-      movementSensitivity: "मूवमेंट सेंसिटिविटी",
-      savePreferences: "सेटिंग्स सेव करें",
-    
-      whyThisMatters: "यह क्यों ज़रूरी है",
-      whyThisMattersText:
-        "Android स्क्रीन बंद होने पर बैकग्राउंड में चलने वाले काम को रोक सकता है। लाइव लोकेशन शेयरिंग जारी रखने के लिए Foreground Service, बैटरी छूट और Auto-start की अनुमति ज़रूरी है।",
-      goToDashboard: "डैशबोर्ड पर जाएँ",
-    
-      alerts: {
-        locationPermissionTitle: "लोकेशन परमिशन ज़रूरी है",
-        locationPermissionMessage:
-          "कृपया लोकेशन एक्सेस की अनुमति दें ताकि राइडर ऐप बैकग्राउंड में लोकेशन शेयर कर सके।",
-        backgroundPermissionTitle: "बैकग्राउंड परमिशन ज़रूरी है",
-        backgroundPermissionMessage:
-          "लोकेशन एक्सेस को हमेशा अनुमति दें। इसके बाद यहाँ वापस आकर ट्रैकिंग शुरू करें।",
-        batterySettingsTitle: "बैटरी सेटिंग्स",
-        batterySettingsMessage:
-          "कृपया ऐप को Unrestricted पर सेट करें और विकल्प उपलब्ध होने पर Auto-start की अनुमति दें।",
-        trackingNotStartedTitle: "ट्रैकिंग अभी शुरू नहीं हुई है",
-        trackingNotStartedMessage:
-          "इन सेटिंग्स को चालू करने के बाद डैशबोर्ड पर Start Location Sharing बटन का उपयोग करें।",
-        readyTitle: "तैयार है",
-        readyMessage:
-          "आपका डिवाइस अब लाइव लोकेशन शेयरिंग के लिए तैयार है।",
-        savedTitle: "सेव हो गया",
-        savedMessage: "ट्रैकिंग प्राथमिकताएँ अपडेट कर दी गई हैं।",
-      },
-    },
-    tasks: {
-      totalStops: "कुल स्टॉप",
-      distance: "दूरी",
-      estimatedTime: "अनुमानित समय",
-    
-      currentTask: "वर्तमान कार्य",
-      delayed: "देरी हुई",
-      estimated: "अनुमानित :",
-      collect: "वसूल करें :",
-      pickupSlot: "पिकअप समय:",
-      deliverySlot: "डिलीवरी समय:",
-      startWorkflow: "कार्य शुरू करें",
-    
-      remainingRouteTasks: "बाकी रूट के कार्य",
-      slot: "समय:",
-      stopLocationAddress: "स्टॉप #{index} का स्थान",
-      stopAddress: "स्टॉप #{index} का पता",
-      showFewerTasks: "कम कार्य दिखाएं",
-      viewAllRemainingTasks: "बाकी सभी कार्य देखें ({count})",
-    
-      allRouteTasksCompleted: "रूट के सभी कार्य पूरे हो गए 🎉",
-      allTasksCompletedMessage:
-        "आपने इस ट्रिप के सभी {count} पिकअप और डिलीवरी कार्य पूरे कर लिए हैं।",
-    
-      completedTasks: "पूरे किए गए कार्य ({count})",
-      completed: "पूरा हुआ",
-    
-      noTasksAssigned: "अभी कोई कार्य असाइन नहीं किया गया है",
-      noTasksMessage:
-        "अभी आपके पास कोई सक्रिय या पूरा किया गया पिकअप/डिलीवरी कार्य नहीं है। रिफ्रेश करने के लिए नीचे खींचें या बाद में फिर से देखें।",
-      refreshTasks: "कार्य रिफ्रेश करें",
-    },
-    wallet: {
-      withdrawFunds: "पैसे निकालें",
-      availableBalance: "उपलब्ध बैलेंस",
-      earningsSafe: "आपकी कमाई हमारे पास सुरक्षित है",
-      todayEarnings: "आज की कमाई",
-      averageEarnings: "प्रति ऑर्डर औसत कमाई: ₹30",
-      minimumWithdrawalNotice: "पैसे निकालने की न्यूनतम राशि ₹5,000 है",
-      withdrawAmount: "₹2,450.00 निकालें",
-      earningHistory: "कमाई का इतिहास",
-      withdrawalHistory: "निकासी का इतिहास",
-      balance: "बैलेंस",
-      minimumWithdrawalTitle: "न्यूनतम निकासी राशि",
-      minimumWithdrawalMessage:
-        "पैसे निकालने की न्यूनतम राशि ₹5,000 है। आपका वर्तमान उपलब्ध बैलेंस ₹2,450.00 है।",
-      ok: "ठीक है",
-
-      transactions: {
-        bankWithdrawal: "बैंक से निकासी",
-        orderDeliveryCommission: "ऑर्डर डिलीवरी कमीशन",
-        weeklyBonusIncentive: "साप्ताहिक बोनस प्रोत्साहन",
-      },
-
-      dates: {
-        jun7: "7 जून, 2026",
-        may31: "31 मई, 2026",
-        may26: "26 मई, 2026",
-        todayTime: "आज, दोपहर 02:45 बजे",
-        yesterdayTime: "कल, शाम 06:00 बजे",
-      },
-    },
-    msg91Call: {
-      title: "MSG91 मास्क कॉल",
-      pickupTask: "पिकअप कार्य",
-      deliveryTask: "डिलीवरी कार्य",
-      customerTask: "ग्राहक कार्य",
-      customerLabel: "ग्राहक",
-      customerFallback: "ग्राहक",
-      protectedViaMsg91: "MSG91 द्वारा सुरक्षित",
-      msg91NumberLabel: "MSG91 नंबर",
-      defaultCallerName: "DryDash MSG91 नंबर",
-      yourReceivingPhoneLabel: "आपका कॉल रिसीव करने वाला नंबर",
-      change: "बदलें",
-      notSet: "सेट नहीं है",
-      phonePlaceholder: "10 अंकों का मोबाइल नंबर",
-      howItWorks:
-        "MSG91 पहले {callerId} से आपके फोन पर कॉल करेगा। कॉल उठाने पर यह आपका निजी नंबर साझा किए बिना आपको ग्राहक से जोड़ देगा।",
-      checkingMsg91: "MSG91 की जाँच हो रही है...",
-      connectingMsg91: "MSG91 से जुड़ रहा है...",
-      connectingHint:
-        "कॉल अनुरोध भेजा जा रहा है। इनकमिंग कॉल उठाने के लिए अपना फोन तैयार रखें।",
-      processingCall: "कॉल प्रोसेस हो रही है...",
-      callIdLabel: "आईडी:",
-      durationLabel: "अवधि:",
-      durationUnit: " सेकंड",
-      callViaMsg91: "MSG91 से कॉल करें",
-      callAgainViaMsg91: "MSG91 से फिर कॉल करें",
-      fallbackDirectCall: "विकल्प: सीधे फोन कॉल करें",
-      recentCallsTitle: "इस कार्य की हालिया कॉल",
-      invalidRiderPhoneError:
-        "अपना सही 10 अंकों का मोबाइल नंबर दर्ज करें ताकि MSG91 पहले आपको कॉल कर सके।",
-      missingConfigError:
-        "बैकएंड पर MSG91 वॉइस कॉन्फ़िगर नहीं है ({details})।",
-      couldNotStartError: "MSG91 कॉल शुरू नहीं हो सकी।",
-      failedInitiateError: "MSG91 कॉल शुरू करने में विफल। कृपया पुनः प्रयास करें।",
-      statuses: {
-        initiated: {
-          label: "कॉल शुरू हो रही है",
-          hint: "MSG91 को अनुरोध भेजा जा रहा है...",
-        },
-        queued: {
-          label: "आपके फोन पर कॉल आ रही है",
-          hint: "MSG91 अभी आपके फोन पर कॉल कर रहा है। ग्राहक से जुड़ने के लिए आने वाली कॉल उठाएँ।",
-        },
-        ringing: {
-          label: "घंटी बज रही है",
-          hint: "फोन की घंटी बज रही है। ग्राहक से जुड़ने के लिए लाइन पर बने रहें।",
-        },
-        in_progress: {
-          label: "कॉल जुड़ गई",
-          hint: "आप MSG91 के माध्यम से ग्राहक से जुड़ चुके हैं।",
-        },
-        completed: {
-          label: "कॉल पूरी हुई",
-          hint: "कॉल समाप्त और रिकॉर्ड हो गई है।",
-        },
-        busy: {
-          label: "व्यस्त",
-          hint: "लाइन व्यस्त थी। फिर से प्रयास करने के लिए दोबारा कॉल करें।",
-        },
-        no_answer: {
-          label: "कोई उत्तर नहीं",
-          hint: "कॉल का उत्तर नहीं मिला। आप दोबारा प्रयास कर सकते हैं।",
-        },
-        failed: {
-          label: "विफल",
-          hint: "MSG91 कॉल नहीं जोड़ सका।",
-        },
-        cancelled: {
-          label: "रद्द",
-          hint: "कॉल रद्द कर दी गई।",
-        },
-      },
-    },
-  };
-  
-  export default hi;
+export default hi;

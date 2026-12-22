@@ -135,7 +135,8 @@ export const RiderDataProvider = ({
     } finally {
       setLoadingTrip(false);
     }
-  }, [checkIsTripStartedToday]);
+  }, []);
+
 
   const addPickupRealtime = (pickup: Pickup) => {
     setPickups((prev) => {
