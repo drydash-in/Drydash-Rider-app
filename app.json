@@ -86,6 +86,12 @@
           ]
         }
       ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow ShipToS to access your microphone."
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-font"
     ],
